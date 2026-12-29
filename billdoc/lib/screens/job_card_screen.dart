@@ -45,6 +45,7 @@ class JobCardScreen extends StatefulWidget {
 
 class _JobCardScreenState extends State<JobCardScreen> {
   JobCard _jobCard = JobCard(date: _today());
+  List<String> _recentTypes = [];
   bool _preview = false;
 
   static String _today() {
@@ -56,12 +57,38 @@ class _JobCardScreenState extends State<JobCardScreen> {
   void initState() {
     super.initState();
     _loadOrderNumber();
+    _loadRecentTypes();
   }
 
   Future<void> _loadOrderNumber() async {
     final number = await JobCardService.nextOrderNumber();
-    if (mounted)
+    if (mounted) {
       setState(() => _jobCard = _jobCard.copyWith(orderNumber: number));
+    }
+  }
+
+  Future<void> _loadRecentTypes() async {
+    final recent = await JobCardService.recentWorkTypes();
+    if (mounted) setState(() => _recentTypes = recent);
+  }
+
+  List<String> get _orderedTypes => [
+    ..._recentTypes,
+    ..._jobTypes.where((type) => !_recentTypes.contains(type)),
+  ];
+
+  Future<void> _selectWorkType(String? type) async {
+    if (type == null) return;
+    final types = List<String>.from(_jobCard.workTypes);
+    if (!types.contains(type)) types.add(type);
+    await JobCardService.rememberWorkType(type);
+    final recent = await JobCardService.recentWorkTypes();
+    if (mounted) {
+      setState(() {
+        _jobCard = _jobCard.copyWith(workTypes: types);
+        _recentTypes = recent;
+      });
+    }
   }
 
   @override
@@ -125,9 +152,13 @@ class _JobCardScreenState extends State<JobCardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'PRODUCTION',
-          style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900),
+        Text(
+          'ORDER NO. ${_jobCard.orderNumber}',
+          style: const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF172033),
+          ),
         ),
         const Divider(thickness: 3),
         Row(
@@ -159,30 +190,38 @@ class _JobCardScreenState extends State<JobCardScreen> {
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 4,
-          runSpacing: 0,
-          children: _jobTypes
-              .map(
-                (type) => SizedBox(
-                  width: 180,
-                  child: CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(type, style: const TextStyle(fontSize: 12)),
-                    value: _jobCard.workTypes.contains(type),
-                    onChanged: (checked) {
-                      final types = List<String>.from(_jobCard.workTypes);
-                      checked == true ? types.add(type) : types.remove(type);
+        DropdownButtonFormField<String>(
+          decoration: const InputDecoration(
+            labelText: 'Add type of work',
+            helperText: 'Recently used types appear first',
+            border: OutlineInputBorder(),
+          ),
+          items: _orderedTypes
+              .map((type) => DropdownMenuItem(value: type, child: Text(type)))
+              .toList(),
+          onChanged: _selectWorkType,
+        ),
+        if (_jobCard.workTypes.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _jobCard.workTypes
+                .map(
+                  (type) => InputChip(
+                    label: Text(type),
+                    onDeleted: () {
+                      final types = List<String>.from(_jobCard.workTypes)
+                        ..remove(type);
                       setState(
                         () => _jobCard = _jobCard.copyWith(workTypes: types),
                       );
                     },
                   ),
-                ),
-              )
-              .toList(),
-        ),
+                )
+                .toList(),
+          ),
+        ],
         _field(
           'Detailed description',
           _jobCard.detailedDescription,
@@ -206,21 +245,32 @@ class _JobCardScreenState extends State<JobCardScreen> {
   }
 
   Widget _jobCardPanel(JobCard card, {bool large = false}) {
-    final selected = card.workTypes.toSet();
     return Container(
       padding: EdgeInsets.all(large ? 18 : 8),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.black, width: large ? 2 : 1),
+        border: Border.all(
+          color: const Color(0xFFCBD5E1),
+          width: large ? 2 : 1,
+        ),
+        borderRadius: BorderRadius.circular(large ? 10 : 5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(vertical: large ? 10 : 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF172033),
+              borderRadius: BorderRadius.circular(large ? 6 : 3),
+            ),
             child: Text(
-              'PRODUCTION',
+              'ORDER NO. ${card.orderNumber}',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: large ? 32 : 12,
                 fontWeight: FontWeight.w900,
+                color: Colors.white,
               ),
             ),
           ),
@@ -249,20 +299,22 @@ class _JobCardScreenState extends State<JobCardScreen> {
           const SizedBox(height: 6),
           Wrap(
             spacing: large ? 10 : 4,
-            runSpacing: 2,
-            children: _jobTypes
+            runSpacing: 5,
+            children: card.workTypes
                 .map(
-                  (type) => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        selected.contains(type)
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
-                        size: large ? 18 : 8,
-                      ),
-                      Text(type, style: TextStyle(fontSize: large ? 10 : 5)),
-                    ],
+                  (type) => Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: large ? 10 : 4,
+                      vertical: large ? 6 : 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4C2),
+                      borderRadius: BorderRadius.circular(large ? 14 : 4),
+                    ),
+                    child: Text(
+                      type,
+                      style: TextStyle(fontSize: large ? 10 : 5),
+                    ),
                   ),
                 )
                 .toList(),
@@ -348,9 +400,10 @@ class _JobCardScreenState extends State<JobCardScreen> {
       extension: 'pdf',
     );
     await File(path.join(directory.path, filename)).writeAsBytes(bytes);
-    if (context.mounted)
+    if (context.mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Job card PDF exported')));
+    }
   }
 }
