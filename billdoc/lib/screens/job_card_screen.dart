@@ -47,6 +47,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
   JobCard _jobCard = JobCard(date: _today());
   List<String> _recentTypes = [];
   bool _preview = false;
+  bool _saved = false;
 
   static String _today() {
     final now = DateTime.now();
@@ -61,7 +62,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
   }
 
   Future<void> _loadOrderNumber() async {
-    final number = await JobCardService.nextOrderNumber();
+    final number = await JobCardService.nextOrderNumberPreview();
     if (mounted) {
       setState(() => _jobCard = _jobCard.copyWith(orderNumber: number));
     }
@@ -103,20 +104,21 @@ class _JobCardScreenState extends State<JobCardScreen> {
         ),
         actions: [
           if (_preview) ...[
+            if (!_saved)
+              TextButton.icon(
+                onPressed: _saveJobCard,
+                icon: const Icon(Icons.save),
+                label: const Text('Save'),
+              ),
             IconButton(
               tooltip: 'Share to WhatsApp',
               icon: const Icon(Icons.share),
-              onPressed: () => ShareService.showWhatsAppShare(
-                context,
-                documentType: 'job card',
-                documentNumber: _jobCard.orderNumber,
-                customerName: _jobCard.clientName,
-              ),
+              onPressed: _saved ? _shareJobCard : _saveFirstMessage,
             ),
             IconButton(
               tooltip: 'Export PDF',
               icon: const Icon(Icons.print),
-              onPressed: () => _exportPdf(context),
+              onPressed: _saved ? () => _exportPdf(context) : _saveFirstMessage,
             ),
             TextButton.icon(
               onPressed: () => setState(() => _preview = false),
@@ -153,7 +155,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'ORDER NO. ${_jobCard.orderNumber}',
+          '${_saved ? 'ORDER NO.' : 'NEXT ORDER NO.'} ${_jobCard.orderNumber}',
           style: const TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.w900,
@@ -171,7 +173,12 @@ class _JobCardScreenState extends State<JobCardScreen> {
               ),
             ),
             const SizedBox(width: 16),
-            Expanded(child: _readOnlyField('Order No.', _jobCard.orderNumber)),
+            Expanded(
+              child: _readOnlyField(
+                _saved ? 'Order No.' : 'Next Order No. (not counted yet)',
+                _jobCard.orderNumber,
+              ),
+            ),
           ],
         ),
         _field(
@@ -236,6 +243,12 @@ class _JobCardScreenState extends State<JobCardScreen> {
           icon: const Icon(Icons.visibility),
           label: const Text('Preview Job Card'),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _saveJobCard,
+          icon: const Icon(Icons.save),
+          label: const Text('Save Job Card'),
+        ),
       ],
     );
   }
@@ -265,7 +278,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
               borderRadius: BorderRadius.circular(large ? 6 : 3),
             ),
             child: Text(
-              'ORDER NO. ${card.orderNumber}',
+              '${_saved ? 'ORDER NO.' : 'NEXT ORDER NO.'} ${card.orderNumber}',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: large ? 32 : 12,
@@ -405,5 +418,35 @@ class _JobCardScreenState extends State<JobCardScreen> {
         context,
       ).showSnackBar(const SnackBar(content: Text('Job card PDF exported')));
     }
+  }
+
+  Future<void> _saveJobCard() async {
+    if (_saved) return;
+    final number = await JobCardService.reserveNextOrderNumber();
+    if (!mounted) return;
+    setState(() {
+      _jobCard = _jobCard.copyWith(orderNumber: number);
+      _saved = true;
+    });
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Job card $number saved')));
+  }
+
+  void _saveFirstMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Save the job card before sharing or exporting it'),
+      ),
+    );
+  }
+
+  Future<void> _shareJobCard() {
+    return ShareService.showWhatsAppShare(
+      context,
+      documentType: 'job card',
+      documentNumber: _jobCard.orderNumber,
+      customerName: _jobCard.clientName,
+    );
   }
 }

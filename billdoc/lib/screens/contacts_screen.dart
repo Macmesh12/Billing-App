@@ -26,6 +26,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
         ),
         actions: [
           TextButton.icon(
+            onPressed: _showWhatsAppSyncInfo,
+            icon: const Icon(Icons.sync),
+            label: const Text('WhatsApp Sync'),
+          ),
+          TextButton.icon(
             onPressed: () => _importCsv(appState),
             icon: const Icon(Icons.upload_file),
             label: const Text('Import CSV'),
@@ -191,5 +196,27 @@ class _ContactsScreenState extends State<ContactsScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('$imported contacts imported')));
     }
+  }
+
+  void _showWhatsAppSyncInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('WhatsApp contacts'),
+        content: const Text(
+          'The regular WhatsApp app does not expose its contacts to other apps, '
+          'so BillingDoc cannot automatically read new WhatsApp contacts. '
+          'You can import an exported CSV here. Automatic syncing is possible '
+          'only through WhatsApp Business Cloud API with a business phone '
+          'number, access token, and webhook configuration.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 }
