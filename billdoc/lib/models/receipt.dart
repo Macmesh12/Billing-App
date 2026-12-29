@@ -1,5 +1,4 @@
 import 'document_item.dart';
-import 'dart:math';
 
 class ReceiptItem {
   final String description;
@@ -56,14 +55,6 @@ class Receipt {
   final List<ReceiptItem> items;
   final double amountReceived;
   final String paymentMethod;
-
-  // Generate receipt number: RCP-YYYY-XXXX (XXXX = 4 random digits)
-  static String generateReceiptNumber() {
-    final year = DateTime.now().year;
-    final random = Random();
-    final randomDigits = (1000 + random.nextInt(9000)).toString();
-    return 'RCP-$year-$randomDigits';
-  }
 
   // Alternative names for compatibility
   String get receivedFrom => customerName;

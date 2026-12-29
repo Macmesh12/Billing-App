@@ -9,6 +9,7 @@ import '../models/receipt.dart';
 import '../models/waybill.dart';
 import '../models/settings.dart';
 import '../models/tax_entry.dart';
+import 'document_number_service.dart';
 
 /// Brand colour used throughout all PDFs (matches the Flutter UI yellow).
 const _brandColor = PdfColor.fromInt(0xFFEAB308);
@@ -764,7 +765,11 @@ class PdfService {
     final data =
         await generateInvoicePdfData(invoice, settings: settings);
     final filename = invoice.invoiceNumber.isNotEmpty
-        ? '${invoice.invoiceNumber}.pdf'
+        ? DocumentNumberService.fileName(
+            number: invoice.invoiceNumber,
+            customerName: invoice.customerName,
+            extension: 'pdf',
+          )
         : '${DateTime.now().millisecondsSinceEpoch}.pdf';
     return savePdfFile(data, filename, directory: directory);
   }
@@ -774,7 +779,11 @@ class PdfService {
       {String? directory}) async {
     final data = await generateReceiptPdfData(receipt);
     final filename = receipt.receiptNumber.isNotEmpty
-        ? '${receipt.receiptNumber}.pdf'
+        ? DocumentNumberService.fileName(
+            number: receipt.receiptNumber,
+            customerName: receipt.customerName,
+            extension: 'pdf',
+          )
         : '${DateTime.now().millisecondsSinceEpoch}.pdf';
     return savePdfFile(data, filename, directory: directory);
   }
@@ -784,7 +793,11 @@ class PdfService {
       {String? directory}) async {
     final data = await generateWaybillPdfData(waybill);
     final filename = waybill.waybillNumber.isNotEmpty
-        ? '${waybill.waybillNumber}.pdf'
+        ? DocumentNumberService.fileName(
+            number: waybill.waybillNumber,
+            customerName: waybill.consigneeName,
+            extension: 'pdf',
+          )
         : '${DateTime.now().millisecondsSinceEpoch}.pdf';
     return savePdfFile(data, filename, directory: directory);
   }

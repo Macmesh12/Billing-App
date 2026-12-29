@@ -5,6 +5,7 @@ import '../providers/app_state.dart';
 import '../widgets/custom_button.dart';
 import '../models/receipt.dart';
 import '../services/api_service.dart';
+import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
 import 'package:path/path.dart' as path;
 
@@ -30,8 +31,13 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       final receipt = appState.receiptData;
       
       // Only fetch new number if current receipt number is empty or a placeholder
-      if (receipt.receiptNumber.isEmpty || receipt.receiptNumber.startsWith('RCP-')) {
-        final nextNumber = await ApiService.getNextReceiptNumber(increment: false);
+      if (receipt.receiptNumber.isEmpty ||
+          receipt.receiptNumber.startsWith('RCP-') ||
+          receipt.receiptNumber.startsWith('REC-')) {
+        final nextNumber = await ApiService.getNextReceiptNumber(
+          billingPath: appState.settings.pdfExportPath,
+          draftPath: appState.settings.draftSavePath,
+        );
         appState.updateReceiptData(receipt.copyWith(receiptNumber: nextNumber));
       }
     } catch (e) {
@@ -425,9 +431,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               child: _buildTextField(
                 label: 'Receipt Number',
                 value: receipt.receiptNumber,
-                onChanged: (v) => appState.updateReceiptData(
-                  receipt.copyWith(receiptNumber: v),
-                ),
                 readOnly: true,
               ),
             ),
@@ -763,7 +766,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   Widget _buildTextField({
     required String label,
     required String value,
-    required Function(String) onChanged,
+    Function(String)? onChanged,
     int maxLines = 1,
     TextInputType? keyboardType,
     bool readOnly = false,
@@ -785,8 +788,14 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           maxLines: maxLines,
           keyboardType: keyboardType,
           readOnly: readOnly,
-          onChanged: onChanged,
+          onChanged: readOnly ? null : onChanged,
+          style: TextStyle(
+            color: readOnly ? Colors.grey.shade700 : Colors.black,
+            fontWeight: readOnly ? FontWeight.w600 : FontWeight.normal,
+          ),
           decoration: InputDecoration(
+            filled: readOnly,
+            fillColor: readOnly ? Colors.grey.shade100 : null,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -848,8 +857,11 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
       }
 
       // Save PDF file with receipt number and customer name
-      final sanitizedCustomer = receipt.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final fileName = '${receipt.receiptNumber}_$sanitizedCustomer.pdf';
+      final fileName = DocumentNumberService.fileName(
+        number: receipt.receiptNumber,
+        customerName: receipt.customerName,
+        extension: 'pdf',
+      );
       final file = File(path.join(receiptsDir.path, fileName));
       await file.writeAsBytes(pdfBytes);
 

@@ -1,6 +1,5 @@
 import 'document_item.dart';
 import 'tax_entry.dart';
-import 'dart:math';
 
 class InvoiceItem {
   String description;
@@ -54,14 +53,6 @@ class Invoice {
   final List<InvoiceItem> items;
   final double? subtotalOverride;
   final double? grandTotalOverride;
-
-  // Generate invoice number: INV-YYYY-XXXX (XXXX = 4 random digits)
-  static String generateInvoiceNumber() {
-    final year = DateTime.now().year;
-    final random = Random();
-    final randomDigits = (1000 + random.nextInt(9000)).toString(); // 4 digits between 1000-9999
-    return 'INV-$year-$randomDigits';
-  }
 
   Invoice({
     this.invoiceNumber = '',

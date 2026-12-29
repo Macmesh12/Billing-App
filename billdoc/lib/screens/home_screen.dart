@@ -8,6 +8,7 @@ import '../models/invoice.dart';
 import '../models/receipt.dart';
 import '../models/waybill.dart';
 import '../services/api_service.dart';
+import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
 import '../widgets/left_nav.dart';
 import '../widgets/top_bar.dart';
@@ -130,31 +131,48 @@ class _HomeScreenState extends State<HomeScreen> {
                 CustomButton(
                   text: _getCreateButtonText(appState.activeTab),
                   icon: Icons.add,
-                  onPressed: () {
-                    if (appState.activeTab == 'invoices') {
-                      // Generate new invoice number and create fresh invoice
-                      final newInvoice = Invoice(
-                        invoiceNumber: Invoice.generateInvoiceNumber(),
-                        date: DateTime.now().toString().split(' ')[0],
-                      );
-                      appState.updateInvoiceData(newInvoice);
-                      appState.setActiveView('invoice');
-                    } else if (appState.activeTab == 'receipts') {
-                      // Generate new receipt number and create fresh receipt
-                      final newReceipt = Receipt(
-                        receiptNumber: Receipt.generateReceiptNumber(),
-                        date: DateTime.now().toString().split(' ')[0],
-                      );
-                      appState.updateReceiptData(newReceipt);
-                      appState.setActiveView('receipt');
-                    } else {
-                      // Generate new waybill number and create fresh waybill
-                      final newWaybill = Waybill(
-                        waybillNumber: Waybill.generateWaybillNumber(),
-                        date: DateTime.now().toString().split(' ')[0],
-                      );
-                      appState.updateWaybillData(newWaybill);
-                      appState.setActiveView('waybill');
+                  onPressed: () async {
+                    try {
+                      final numberArgs = {
+                        'billingPath': appState.settings.pdfExportPath,
+                        'draftPath': appState.settings.draftSavePath,
+                      };
+                      final date = DateTime.now().toString().split(' ')[0];
+
+                      if (appState.activeTab == 'invoices') {
+                        final number = await ApiService.getNextInvoiceNumber(
+                          billingPath: numberArgs['billingPath']!,
+                          draftPath: numberArgs['draftPath']!,
+                        );
+                        appState.updateInvoiceData(
+                          Invoice(invoiceNumber: number, date: date),
+                        );
+                        appState.setActiveView('invoice');
+                      } else if (appState.activeTab == 'receipts') {
+                        final number = await ApiService.getNextReceiptNumber(
+                          billingPath: numberArgs['billingPath']!,
+                          draftPath: numberArgs['draftPath']!,
+                        );
+                        appState.updateReceiptData(
+                          Receipt(receiptNumber: number, date: date),
+                        );
+                        appState.setActiveView('receipt');
+                      } else {
+                        final number = await ApiService.getNextWaybillNumber(
+                          billingPath: numberArgs['billingPath']!,
+                          draftPath: numberArgs['draftPath']!,
+                        );
+                        appState.updateWaybillData(
+                          Waybill(waybillNumber: number, date: date),
+                        );
+                        appState.setActiveView('waybill');
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Could not generate number: $e')),
+                        );
+                      }
                     }
                   },
                 ),
@@ -260,7 +278,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (appState.activeTab == 'invoices') {
                       // Get the next local invoice number.
                       try {
-                        final nextNumber = await ApiService.getNextInvoiceNumber(increment: false);
+                        final nextNumber = await ApiService.getNextInvoiceNumber(
+                          billingPath: appState.settings.pdfExportPath,
+                          draftPath: appState.settings.draftSavePath,
+                        );
                         final newInvoice = Invoice(
                           invoiceNumber: nextNumber,
                           date: DateTime.now().toString().split(' ')[0],
@@ -280,7 +301,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     } else if (appState.activeTab == 'receipts') {
                       // Get the next local receipt number.
                       try {
-                        final nextNumber = await ApiService.getNextReceiptNumber(increment: false);
+                        final nextNumber = await ApiService.getNextReceiptNumber(
+                          billingPath: appState.settings.pdfExportPath,
+                          draftPath: appState.settings.draftSavePath,
+                        );
                         final newReceipt = Receipt(
                           receiptNumber: nextNumber,
                           date: DateTime.now().toString().split(' ')[0],
@@ -300,7 +324,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     } else {
                       // Get the next local waybill number.
                       try {
-                        final nextNumber = await ApiService.getNextWaybillNumber(increment: false);
+                        final nextNumber = await ApiService.getNextWaybillNumber(
+                          billingPath: appState.settings.pdfExportPath,
+                          draftPath: appState.settings.draftSavePath,
+                        );
                         final newWaybill = Waybill(
                           waybillNumber: nextNumber,
                           date: DateTime.now().toString().split(' ')[0],
@@ -701,8 +728,11 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       // Save PDF file
-      final sanitizedCustomer = invoice.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final fileName = '${invoice.invoiceNumber}_$sanitizedCustomer.pdf';
+      final fileName = DocumentNumberService.fileName(
+        number: invoice.invoiceNumber,
+        customerName: invoice.customerName,
+        extension: 'pdf',
+      );
       final file = File(path.join(invoicesDir.path, fileName));
       await file.writeAsBytes(pdfBytes);
 
@@ -733,8 +763,11 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       // Save PDF file
-      final sanitizedCustomer = receipt.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final fileName = '${receipt.receiptNumber}_$sanitizedCustomer.pdf';
+      final fileName = DocumentNumberService.fileName(
+        number: receipt.receiptNumber,
+        customerName: receipt.customerName,
+        extension: 'pdf',
+      );
       final file = File(path.join(receiptsDir.path, fileName));
       await file.writeAsBytes(pdfBytes);
 
@@ -765,8 +798,11 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       // Save PDF file
-      final sanitizedCustomer = waybill.consigneeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final fileName = '${waybill.waybillNumber}_$sanitizedCustomer.pdf';
+      final fileName = DocumentNumberService.fileName(
+        number: waybill.waybillNumber,
+        customerName: waybill.consigneeName,
+        extension: 'pdf',
+      );
       final file = File(path.join(waybillsDir.path, fileName));
       await file.writeAsBytes(pdfBytes);
 

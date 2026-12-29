@@ -5,6 +5,7 @@ import '../providers/app_state.dart';
 import '../widgets/custom_button.dart';
 import '../models/waybill.dart';
 import '../services/api_service.dart';
+import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
 import 'package:path/path.dart' as path;
 
@@ -30,8 +31,14 @@ class _WaybillScreenState extends State<WaybillScreen> {
       final waybill = appState.waybillData;
       
       // Only fetch new number if current waybill number is empty or a placeholder
-      if (waybill.waybillNumber.isEmpty || waybill.waybillNumber.startsWith('WB-')) {
-        final nextNumber = await ApiService.getNextWaybillNumber(increment: false);
+      if (waybill.waybillNumber.isEmpty ||
+          waybill.waybillNumber.startsWith('WB-') ||
+          waybill.waybillNumber.startsWith('WBL-') ||
+          waybill.waybillNumber.startsWith('WAY-')) {
+        final nextNumber = await ApiService.getNextWaybillNumber(
+          billingPath: appState.settings.pdfExportPath,
+          draftPath: appState.settings.draftSavePath,
+        );
         appState.updateWaybillData(waybill.copyWith(waybillNumber: nextNumber));
       }
     } catch (e) {
@@ -128,9 +135,6 @@ class _WaybillScreenState extends State<WaybillScreen> {
               child: _buildTextField(
                 label: 'Waybill Number',
                 value: waybill.waybillNumber,
-                onChanged: (v) => appState.updateWaybillData(
-                  waybill.copyWith(waybillNumber: v),
-                ),
                 readOnly: true,
               ),
             ),
@@ -731,7 +735,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
   Widget _buildTextField({
     required String label,
     required String value,
-    required Function(String) onChanged,
+    Function(String)? onChanged,
     int maxLines = 1,
     bool readOnly = false,
   }) {
@@ -887,8 +891,11 @@ class _WaybillScreenState extends State<WaybillScreen> {
       }
 
       // Save PDF file with waybill number and consignee name
-      final sanitizedConsignee = waybill.consigneeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final fileName = '${waybill.waybillNumber}_$sanitizedConsignee.pdf';
+      final fileName = DocumentNumberService.fileName(
+        number: waybill.waybillNumber,
+        customerName: waybill.consigneeName,
+        extension: 'pdf',
+      );
       final file = File(path.join(waybillsDir.path, fileName));
       await file.writeAsBytes(pdfBytes);
 

@@ -1,5 +1,4 @@
 import 'document_item.dart';
-import 'dart:math';
 
 class WaybillItem {
   String description;
@@ -58,14 +57,6 @@ class Waybill {
   final String driverPhone;
   final List<WaybillItem> items;
   final String specialInstructions;
-
-  // Generate waybill number: WBL-YYYY-XXXX (XXXX = 4 random digits)
-  static String generateWaybillNumber() {
-    final year = DateTime.now().year;
-    final random = Random();
-    final randomDigits = (1000 + random.nextInt(9000)).toString();
-    return 'WBL-$year-$randomDigits';
-  }
 
   Waybill({
     this.waybillNumber = '',

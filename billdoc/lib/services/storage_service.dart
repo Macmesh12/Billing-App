@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../models/invoice.dart';
 import '../models/receipt.dart';
 import '../models/waybill.dart';
+import 'document_number_service.dart';
 
 class StorageService {
   // Save invoice draft to file
@@ -15,9 +16,11 @@ class StorageService {
         await dir.create(recursive: true);
       }
       
-      // Sanitize customer name for filename
-      final sanitizedCustomer = invoice.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final filename = '${invoice.invoiceNumber}_$sanitizedCustomer.json';
+      final filename = DocumentNumberService.fileName(
+        number: invoice.invoiceNumber,
+        customerName: invoice.customerName,
+        extension: 'json',
+      );
       final file = File('${dir.path}/$filename');
       final json = {
         'invoiceNumber': invoice.invoiceNumber,
@@ -52,9 +55,11 @@ class StorageService {
         await dir.create(recursive: true);
       }
       
-      // Sanitize customer name for filename
-      final sanitizedCustomer = invoice.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final filename = '${invoice.invoiceNumber}_$sanitizedCustomer.json';
+      final filename = DocumentNumberService.fileName(
+        number: invoice.invoiceNumber,
+        customerName: invoice.customerName,
+        extension: 'json',
+      );
       final file = File('${dir.path}/$filename');
       final json = {
         'invoiceNumber': invoice.invoiceNumber,
@@ -184,9 +189,11 @@ class StorageService {
         await dir.create(recursive: true);
       }
       
-      // Sanitize customer name for filename
-      final sanitizedCustomer = receipt.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final filename = '${receipt.receiptNumber}_$sanitizedCustomer.json';
+      final filename = DocumentNumberService.fileName(
+        number: receipt.receiptNumber,
+        customerName: receipt.customerName,
+        extension: 'json',
+      );
       final file = File('${dir.path}/$filename');
       await file.writeAsString(jsonEncode(receipt.toJson()));
     } catch (e) {
@@ -205,9 +212,11 @@ class StorageService {
         await dir.create(recursive: true);
       }
       
-      // Sanitize customer name for filename
-      final sanitizedCustomer = receipt.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final filename = '${receipt.receiptNumber}_$sanitizedCustomer.json';
+      final filename = DocumentNumberService.fileName(
+        number: receipt.receiptNumber,
+        customerName: receipt.customerName,
+        extension: 'json',
+      );
       final file = File('${dir.path}/$filename');
       await file.writeAsString(jsonEncode(receipt.toJson()));
     } catch (e) {
@@ -288,9 +297,11 @@ class StorageService {
         await dir.create(recursive: true);
       }
       
-      // Sanitize consignee name for filename
-      final sanitizedConsignee = waybill.consigneeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final filename = '${waybill.waybillNumber}_$sanitizedConsignee.json';
+      final filename = DocumentNumberService.fileName(
+        number: waybill.waybillNumber,
+        customerName: waybill.consigneeName,
+        extension: 'json',
+      );
       final file = File('${dir.path}/$filename');
       final json = {
         'waybillNumber': waybill.waybillNumber,
@@ -331,9 +342,11 @@ class StorageService {
         await dir.create(recursive: true);
       }
       
-      // Sanitize consignee name for filename
-      final sanitizedConsignee = waybill.consigneeName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final filename = '${waybill.waybillNumber}_$sanitizedConsignee.json';
+      final filename = DocumentNumberService.fileName(
+        number: waybill.waybillNumber,
+        customerName: waybill.consigneeName,
+        extension: 'json',
+      );
       final file = File('${dir.path}/$filename');
       final json = {
         'waybillNumber': waybill.waybillNumber,
@@ -484,7 +497,7 @@ class StorageService {
   static Future<void> deleteInvoiceDraft(Invoice invoice, String draftPath) async {
     if (draftPath.isEmpty) return;
     try {
-      final file = File('$draftPath/invoices/drafts/invoice_${invoice.invoiceNumber}.json');
+      final file = File('$draftPath/invoices/drafts/${DocumentNumberService.fileName(number: invoice.invoiceNumber, customerName: invoice.customerName, extension: 'json')}');
       if (await file.exists()) {
         await file.delete();
       }
@@ -496,7 +509,7 @@ class StorageService {
   static Future<void> deleteReceiptDraft(Receipt receipt, String draftPath) async {
     if (draftPath.isEmpty) return;
     try {
-      final file = File('$draftPath/receipts/drafts/receipt_${receipt.receiptNumber}.json');
+      final file = File('$draftPath/receipts/drafts/${DocumentNumberService.fileName(number: receipt.receiptNumber, customerName: receipt.customerName, extension: 'json')}');
       if (await file.exists()) {
         await file.delete();
       }
@@ -508,7 +521,7 @@ class StorageService {
   static Future<void> deleteWaybillDraft(Waybill waybill, String draftPath) async {
     if (draftPath.isEmpty) return;
     try {
-      final file = File('$draftPath/waybills/drafts/waybill_${waybill.waybillNumber}.json');
+      final file = File('$draftPath/waybills/drafts/${DocumentNumberService.fileName(number: waybill.waybillNumber, customerName: waybill.consigneeName, extension: 'json')}');
       if (await file.exists()) {
         await file.delete();
       }

@@ -5,6 +5,7 @@ import '../providers/app_state.dart';
 import '../models/invoice.dart';
 import '../widgets/custom_button.dart';
 import '../services/api_service.dart';
+import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
 import 'package:path/path.dart' as path;
 
@@ -32,7 +33,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       
       // Only fetch new number if current invoice number is empty or a placeholder
       if (invoice.invoiceNumber.isEmpty || invoice.invoiceNumber.startsWith('INV-')) {
-        final nextNumber = await ApiService.getNextInvoiceNumber(increment: false);
+        final nextNumber = await ApiService.getNextInvoiceNumber(
+          billingPath: appState.settings.pdfExportPath,
+          draftPath: appState.settings.draftSavePath,
+        );
         appState.updateInvoiceData(invoice.copyWith(invoiceNumber: nextNumber));
       }
     } catch (e) {
@@ -131,9 +135,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: _buildTextField(
                 label: 'Invoice Number',
                 value: invoice.invoiceNumber,
-                onChanged: (v) => appState.updateInvoiceData(
-                  invoice.copyWith(invoiceNumber: v),
-                ),
                 readOnly: true,
               ),
             ),
@@ -808,7 +809,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
   Widget _buildTextField({
     required String label,
     required String value,
-    required Function(String) onChanged,
+    Function(String)? onChanged,
     int maxLines = 1,
     TextInputType? keyboardType,
     bool readOnly = false,
@@ -902,8 +903,11 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
       }
 
       // Save PDF file with invoice number and customer name
-      final sanitizedCustomer = invoice.customerName.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_');
-      final fileName = '${invoice.invoiceNumber}_$sanitizedCustomer.pdf';
+      final fileName = DocumentNumberService.fileName(
+        number: invoice.invoiceNumber,
+        customerName: invoice.customerName,
+        extension: 'pdf',
+      );
       final file = File(path.join(invoicesDir.path, fileName));
       await file.writeAsBytes(pdfBytes);
 
