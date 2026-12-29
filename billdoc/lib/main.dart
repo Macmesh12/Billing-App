@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'providers/app_state.dart';
 import 'screens/home_screen.dart';
 import 'screens/setup_screen.dart';
+import 'screens/activation_screen.dart';
 
 void main() {
   runApp(
@@ -40,7 +41,11 @@ class BillingApp extends StatelessWidget {
               ),
             ),
           ),
-          home: appState.setupComplete ? const HomeScreen() : const SetupScreen(),
+          home: !appState.activated
+              ? const ActivationScreen()
+              : appState.setupComplete
+              ? const HomeScreen()
+              : const SetupScreen(),
         );
       },
     );

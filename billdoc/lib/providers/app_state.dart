@@ -18,6 +18,7 @@ class AppState with ChangeNotifier {
   Waybill _waybillData = Waybill();
   AppSettings _settings = AppSettings();
   bool _setupComplete = false;
+  bool _activated = false;
 
   // Lists for recent and draft items
   List<Invoice> _recentInvoices = [];
@@ -38,6 +39,7 @@ class AppState with ChangeNotifier {
   Waybill get waybillData => _waybillData;
   AppSettings get settings => _settings;
   bool get setupComplete => _setupComplete;
+  bool get activated => _activated;
 
   List<Invoice> get recentInvoices => _recentInvoices;
   List<Invoice> get draftInvoices => _draftInvoices;
@@ -82,6 +84,8 @@ class AppState with ChangeNotifier {
   Future<void> _loadSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _activated = prefs.getBool('app_activation_permanent') ?? false;
+      _setupComplete = prefs.getBool('app_setup_complete') ?? false;
       final settingsJson = prefs.getString('app_settings');
       if (settingsJson != null) {
         final Map<String, dynamic> json = jsonDecode(settingsJson);
@@ -234,9 +238,19 @@ class AppState with ChangeNotifier {
 
   void completeSetup() {
     _setupComplete = true;
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setBool('app_setup_complete', true),
+    );
     notifyListeners();
     // Load documents from file system after setup
     loadAllDocuments();
+  }
+
+  Future<void> activate({required bool permanently}) async {
+    _activated = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('app_activation_permanent', permanently);
+    notifyListeners();
   }
 
   // Load all documents from file system
