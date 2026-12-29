@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 import 'dart:convert';
 import '../models/invoice.dart';
 import '../models/receipt.dart';
@@ -108,10 +109,39 @@ class AppState with ChangeNotifier {
         _settings = AppSettings.fromJson(json);
         notifyListeners();
       }
+      await _ensureStoragePaths();
       await loadAllDocuments();
     } catch (e) {
       print('Error loading settings: $e');
     }
+  }
+
+  /// Supplies reliable per-user storage when the setup screen is skipped.
+  ///
+  /// This is especially important on Windows, where writing beside the
+  /// installed executable may require administrator permissions. The paths
+  /// selected by the user are always preserved.
+  Future<void> _ensureStoragePaths() async {
+    if (kIsWeb ||
+        (_settings.draftSavePath.isNotEmpty &&
+            _settings.pdfExportPath.isNotEmpty)) {
+      return;
+    }
+
+    final appDirectory = await getApplicationSupportDirectory();
+    final root = path.join(appDirectory.path, 'BillDoc');
+    final updated = _settings.copyWith(
+      draftSavePath: _settings.draftSavePath.isEmpty
+          ? path.join(root, 'drafts')
+          : _settings.draftSavePath,
+      pdfExportPath: _settings.pdfExportPath.isEmpty
+          ? path.join(root, 'exports')
+          : _settings.pdfExportPath,
+    );
+
+    _settings = updated;
+    await _saveSettings();
+    notifyListeners();
   }
 
   // Save settings to SharedPreferences

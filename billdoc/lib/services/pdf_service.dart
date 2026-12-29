@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
+import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import '../models/invoice.dart';
 import '../models/receipt.dart';
@@ -1157,7 +1158,7 @@ class PdfService {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
-    final file = File('${dir.path}/$filename');
+    final file = File(path.join(dir.path, filename));
     await file.writeAsBytes(data);
     return file.path;
   }
