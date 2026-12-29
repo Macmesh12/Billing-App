@@ -258,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.add,
                   onPressed: () async {
                     if (appState.activeTab == 'invoices') {
-                      // Get next invoice number from backend
+                      // Get the next local invoice number.
                       try {
                         final nextNumber = await ApiService.getNextInvoiceNumber(increment: false);
                         final newInvoice = Invoice(
@@ -278,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
                       }
                     } else if (appState.activeTab == 'receipts') {
-                      // Get next receipt number from backend
+                      // Get the next local receipt number.
                       try {
                         final nextNumber = await ApiService.getNextReceiptNumber(increment: false);
                         final newReceipt = Receipt(
@@ -298,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
                       }
                     } else {
-                      // Get next waybill number from backend
+                      // Get the next local waybill number.
                       try {
                         final nextNumber = await ApiService.getNextWaybillNumber(increment: false);
                         final newWaybill = Waybill(

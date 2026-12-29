@@ -1,4 +1,4 @@
-/// Tax settings model matching backend TAX_SETTINGS
+/// Local tax settings model.
 class TaxSettings {
   final double nhil;
   final double getfund;
@@ -10,7 +10,7 @@ class TaxSettings {
     required this.vat,
   });
 
-  /// Default tax settings matching backend defaults
+  /// Default tax settings.
   static const TaxSettings defaultSettings = TaxSettings(
     nhil: 0.025,    // 2.5%
     getfund: 0.025, // 2.5%

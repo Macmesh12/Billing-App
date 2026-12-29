@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../models/tax_settings.dart';
 
-/// Service for managing tax settings — fully local, no backend API.
+/// Service for managing tax settings locally.
 /// Uses SharedPreferences for persistence, with in-memory cache.
 class SettingsService {
   static const String _taxSettingsKey = 'tax_settings';

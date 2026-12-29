@@ -441,7 +441,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 taxes[index] = TaxEntry(
                   name: name,
                   rate: rate,
-                  enabled: existing!.enabled,
+                  enabled: existing.enabled,
                   isDefault: existing.isDefault,
                 );
               } else {

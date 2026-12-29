@@ -1,6 +1,6 @@
 Offline usage guide
 
-This project now supports fully local document creation, edit and PDF export without a running backend.
+BillDoc is a fully local Flutter application. It creates, edits, stores, and exports documents without a server.
 
 Quick start (Flutter dev):
 
@@ -11,26 +11,11 @@ cd billdoc
 flutter pub get
 ```
 
-2. Example usage (from Flutter code):
+2. The application stores settings and document counters locally. Documents and exported PDFs are written to the path selected in Settings.
 
 ```dart
-final repo = InvoiceRepository();
-// Create invoice and save locally
-final invoice = Invoice(...);
-await repo.createInvoice(invoice);
-
-// List invoices
-final all = await repo.getAllInvoices();
-
-// Open invoice and edit, then update
-final inv = await repo.getInvoiceById(all.first.invoiceNumber);
-await repo.updateInvoice(inv.invoiceNumber, inv.copyWith(customerName: 'New'));
-
-// Export all invoices to JSON string
-final json = await repo.exportAll();
-
-// Generate PDF and get file path
-final path = await PdfService.generateAndSave(inv);
+// The UI creates documents and uses the local services under lib/services/.
+// PDF files are generated with PdfService and saved to the configured export path.
 ```
 
-Files saved to app documents directory; you can share exported JSON files between machines if needed.
+Files are saved locally and can be backed up or shared manually between machines.

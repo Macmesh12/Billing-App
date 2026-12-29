@@ -29,8 +29,10 @@ class _SetupScreenState extends State<SetupScreen> {
             ],
           ),
         ),
-        child: Center(
-          child: Container(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Center(
+            child: Container(
             constraints: const BoxConstraints(maxWidth: 600),
             padding: const EdgeInsets.all(48),
             margin: const EdgeInsets.all(24),
@@ -45,7 +47,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ],
             ),
-            child: Column(
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -122,6 +124,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   ],
                 ),
               ],
+              ),
             ),
           ),
         ),
