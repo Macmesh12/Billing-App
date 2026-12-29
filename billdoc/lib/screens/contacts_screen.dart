@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/customer.dart';
@@ -24,19 +22,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => appState.setActiveView('home'),
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: _showWhatsAppSyncInfo,
-            icon: const Icon(Icons.sync),
-            label: const Text('WhatsApp Sync'),
-          ),
-          TextButton.icon(
-            onPressed: () => _importCsv(appState),
-            icon: const Icon(Icons.upload_file),
-            label: const Text('Import CSV'),
-          ),
-          const SizedBox(width: 12),
-        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -79,12 +64,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 ),
                                 title: Text(customer.name),
                                 subtitle: Text(
-                                  [
-                                    if (customer.phone.isNotEmpty)
-                                      customer.phone,
-                                    if (customer.email.isNotEmpty)
-                                      customer.email,
-                                  ].join(' • '),
+                                  customer.phone.isNotEmpty
+                                      ? customer.phone
+                                      : 'No phone number',
                                 ),
                                 trailing: Wrap(
                                   children: [
@@ -119,7 +101,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
   Future<void> _editContact(AppState appState, [Customer? customer]) async {
     final name = TextEditingController(text: customer?.name ?? '');
     final phone = TextEditingController(text: customer?.phone ?? '');
-    final email = TextEditingController(text: customer?.email ?? '');
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -135,10 +116,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
               controller: phone,
               decoration: const InputDecoration(labelText: 'Phone / WhatsApp'),
             ),
-            TextField(
-              controller: email,
-              decoration: const InputDecoration(labelText: 'Email'),
-            ),
           ],
         ),
         actions: [
@@ -151,7 +128,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
               final updated = (customer ?? Customer()).copyWith(
                 name: name.text.trim(),
                 phone: phone.text.trim(),
-                email: email.text.trim(),
               );
               if (customer == null) {
                 appState.addCustomer(updated);
@@ -166,57 +142,5 @@ class _ContactsScreenState extends State<ContactsScreen> {
       ),
     );
     if (result == true && mounted) setState(() {});
-  }
-
-  Future<void> _importCsv(AppState appState) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['csv', 'txt'],
-      withData: true,
-    );
-    final bytes = result?.files.single.bytes;
-    if (bytes == null) return;
-    var imported = 0;
-    for (final line in utf8.decode(bytes).split(RegExp(r'\r?\n'))) {
-      if (line.trim().isEmpty) continue;
-      final fields = line.split(',').map((field) => field.trim()).toList();
-      if (fields.first.toLowerCase() == 'name') continue;
-      if (fields.first.isEmpty) continue;
-      appState.addCustomer(
-        Customer(
-          name: fields[0],
-          email: fields.length > 1 ? fields[1] : '',
-          phone: fields.length > 2 ? fields[2] : '',
-        ),
-      );
-      imported++;
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$imported contacts imported')));
-    }
-  }
-
-  void _showWhatsAppSyncInfo() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('WhatsApp contacts'),
-        content: const Text(
-          'The regular WhatsApp app does not expose its contacts to other apps, '
-          'so BillingDoc cannot automatically read new WhatsApp contacts. '
-          'You can import an exported CSV here. Automatic syncing is possible '
-          'only through WhatsApp Business Cloud API with a business phone '
-          'number, access token, and webhook configuration.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
   }
 }

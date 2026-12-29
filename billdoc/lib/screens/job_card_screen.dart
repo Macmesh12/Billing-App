@@ -139,6 +139,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 800),
             child: Card(
+              color: Colors.white,
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: _preview ? _buildPreview() : _buildEditor(),
@@ -155,7 +156,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${_saved ? 'ORDER NO.' : 'NEXT ORDER NO.'} ${_jobCard.orderNumber}',
+          'ORDER NUMBER ${_jobCard.orderNumber}',
           style: const TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.w900,
@@ -174,18 +175,11 @@ class _JobCardScreenState extends State<JobCardScreen> {
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: _readOnlyField(
-                _saved ? 'Order No.' : 'Next Order No. (not counted yet)',
-                _jobCard.orderNumber,
-              ),
+              child: _readOnlyField('Order Number', _jobCard.orderNumber),
             ),
           ],
         ),
-        _field(
-          'Client account / name',
-          _jobCard.clientName,
-          (v) => setState(() => _jobCard = _jobCard.copyWith(clientName: v)),
-        ),
+        _buildClientDropdown(),
         _field(
           'Work file',
           _jobCard.workFile,
@@ -257,6 +251,45 @@ class _JobCardScreenState extends State<JobCardScreen> {
     return _jobCardPanel(_jobCard, large: true);
   }
 
+  Widget _buildClientDropdown() {
+    final customers = context.read<AppState>().settings.customers;
+    if (customers.isEmpty) {
+      return _field(
+        'Client account / name',
+        _jobCard.clientName,
+        (v) => setState(() => _jobCard = _jobCard.copyWith(clientName: v)),
+      );
+    }
+    final selected =
+        customers.any((customer) => customer.name == _jobCard.clientName)
+        ? _jobCard.clientName
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<String>(
+        value: selected,
+        decoration: const InputDecoration(
+          labelText: 'Client account / name',
+          border: OutlineInputBorder(),
+        ),
+        hint: const Text('Select a contact'),
+        items: customers
+            .map(
+              (customer) => DropdownMenuItem(
+                value: customer.name,
+                child: Text(customer.name),
+              ),
+            )
+            .toList(),
+        onChanged: (name) {
+          if (name != null) {
+            setState(() => _jobCard = _jobCard.copyWith(clientName: name));
+          }
+        },
+      ),
+    );
+  }
+
   Widget _jobCardPanel(JobCard card, {bool large = false}) {
     return Container(
       padding: EdgeInsets.all(large ? 18 : 8),
@@ -266,6 +299,7 @@ class _JobCardScreenState extends State<JobCardScreen> {
           width: large ? 2 : 1,
         ),
         borderRadius: BorderRadius.circular(large ? 10 : 5),
+        color: Colors.white,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,16 +308,16 @@ class _JobCardScreenState extends State<JobCardScreen> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: large ? 10 : 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF172033),
+              color: const Color(0xFFEAB308),
               borderRadius: BorderRadius.circular(large ? 6 : 3),
             ),
             child: Text(
-              '${_saved ? 'ORDER NO.' : 'NEXT ORDER NO.'} ${card.orderNumber}',
+              'ORDER NUMBER ${card.orderNumber}',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: large ? 32 : 12,
                 fontWeight: FontWeight.w900,
-                color: Colors.white,
+                color: Colors.black,
               ),
             ),
           ),
@@ -442,11 +476,14 @@ class _JobCardScreenState extends State<JobCardScreen> {
   }
 
   Future<void> _shareJobCard() {
+    final customers = context.read<AppState>().settings.customers;
+    final matches = customers.where((item) => item.name == _jobCard.clientName);
     return ShareService.showWhatsAppShare(
       context,
       documentType: 'job card',
       documentNumber: _jobCard.orderNumber,
       customerName: _jobCard.clientName,
+      recipientPhone: matches.isEmpty ? '' : matches.first.phone,
     );
   }
 }

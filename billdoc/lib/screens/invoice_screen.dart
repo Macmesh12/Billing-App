@@ -90,12 +90,18 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 customerName: invoice.customerName,
                 recipientPhone:
                     appState.settings.customers
-                        .where((customer) => customer.id == invoice.customerId)
+                        .where(
+                          (customer) =>
+                              customer.id == invoice.customerId ||
+                              customer.name == invoice.customerName,
+                        )
                         .isEmpty
                     ? ''
                     : appState.settings.customers
                           .firstWhere(
-                            (customer) => customer.id == invoice.customerId,
+                            (customer) =>
+                                customer.id == invoice.customerId ||
+                                customer.name == invoice.customerName,
                           )
                           .phone,
               ),

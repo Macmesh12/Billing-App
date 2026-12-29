@@ -74,7 +74,7 @@ class AppState with ChangeNotifier {
   void updateSettings(AppSettings settings) {
     _settings = settings;
     _saveSettings();
-    _loadInvoicesFromStorage();
+    loadAllDocuments();
     notifyListeners();
   }
 
@@ -88,7 +88,7 @@ class AppState with ChangeNotifier {
         _settings = AppSettings.fromJson(json);
         notifyListeners();
       }
-      await _loadInvoicesFromStorage();
+      await loadAllDocuments();
     } catch (e) {
       print('Error loading settings: $e');
     }
@@ -108,8 +108,12 @@ class AppState with ChangeNotifier {
   Future<void> _loadInvoicesFromStorage() async {
     try {
       // Load drafts and finalized invoices from shared paths if configured
-      _draftInvoices = await StorageService.loadInvoiceDrafts(_settings.draftSavePath);
-      _recentInvoices = await StorageService.loadRecentInvoices(_settings.pdfExportPath);
+      _draftInvoices = await StorageService.loadInvoiceDrafts(
+        _settings.draftSavePath,
+      );
+      _recentInvoices = await StorageService.loadRecentInvoices(
+        _settings.pdfExportPath,
+      );
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading invoices from storage: $e');
@@ -125,8 +129,11 @@ class AppState with ChangeNotifier {
   // Save invoice to recents (finalized)
   Future<void> saveInvoiceToRecents(Invoice invoice) async {
     await StorageService.saveInvoiceToRecents(invoice, _settings.pdfExportPath);
-    await PdfService.generateAndSave(invoice, directory: _settings.pdfExportPath);
-    await _loadInvoicesFromStorage();
+    await PdfService.generateAndSave(
+      invoice,
+      directory: _settings.pdfExportPath,
+    );
+    await loadAllDocuments();
   }
 
   // Save receipt as draft
@@ -240,14 +247,26 @@ class AppState with ChangeNotifier {
 
     try {
       // Load drafts
-      _draftInvoices = await StorageService.loadInvoiceDrafts(_settings.draftSavePath);
-      _draftReceipts = await StorageService.loadReceiptDrafts(_settings.draftSavePath);
-      _draftWaybills = await StorageService.loadWaybillDrafts(_settings.draftSavePath);
+      _draftInvoices = await StorageService.loadInvoiceDrafts(
+        _settings.draftSavePath,
+      );
+      _draftReceipts = await StorageService.loadReceiptDrafts(
+        _settings.draftSavePath,
+      );
+      _draftWaybills = await StorageService.loadWaybillDrafts(
+        _settings.draftSavePath,
+      );
 
       // Load recents
-      _recentInvoices = await StorageService.loadRecentInvoices(_settings.pdfExportPath);
-      _recentReceipts = await StorageService.loadRecentReceipts(_settings.pdfExportPath);
-      _recentWaybills = await StorageService.loadRecentWaybills(_settings.pdfExportPath);
+      _recentInvoices = await StorageService.loadRecentInvoices(
+        _settings.pdfExportPath,
+      );
+      _recentReceipts = await StorageService.loadRecentReceipts(
+        _settings.pdfExportPath,
+      );
+      _recentWaybills = await StorageService.loadRecentWaybills(
+        _settings.pdfExportPath,
+      );
 
       notifyListeners();
     } catch (e) {

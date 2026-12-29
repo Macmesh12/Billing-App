@@ -90,12 +90,18 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                 customerName: receipt.customerName,
                 recipientPhone:
                     appState.settings.customers
-                        .where((customer) => customer.id == receipt.customerId)
+                        .where(
+                          (customer) =>
+                              customer.id == receipt.customerId ||
+                              customer.name == receipt.customerName,
+                        )
                         .isEmpty
                     ? ''
                     : appState.settings.customers
                           .firstWhere(
-                            (customer) => customer.id == receipt.customerId,
+                            (customer) =>
+                                customer.id == receipt.customerId ||
+                                customer.name == receipt.customerName,
                           )
                           .phone,
               ),
