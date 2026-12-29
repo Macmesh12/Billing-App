@@ -83,28 +83,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             IconButton(
               tooltip: 'Share to WhatsApp',
               icon: const Icon(Icons.share),
-              onPressed: () => ShareService.showWhatsAppShare(
-                context,
-                documentType: 'invoice',
-                documentNumber: invoice.invoiceNumber,
-                customerName: invoice.customerName,
-                recipientPhone:
-                    appState.settings.customers
-                        .where(
-                          (customer) =>
-                              customer.id == invoice.customerId ||
-                              customer.name == invoice.customerName,
-                        )
-                        .isEmpty
-                    ? ''
-                    : appState.settings.customers
-                          .firstWhere(
-                            (customer) =>
-                                customer.id == invoice.customerId ||
-                                customer.name == invoice.customerName,
-                          )
-                          .phone,
-              ),
+              onPressed: () => _shareInvoice(context, invoice),
             ),
           if (!isEditMode)
             TextButton.icon(
@@ -246,18 +225,11 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               'Customer Details',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            if (settings.customers.isNotEmpty)
-              _buildCustomerDropdown(appState, invoice),
           ],
         ),
         const SizedBox(height: 16),
 
-        _buildTextField(
-          label: 'Customer Name',
-          value: invoice.customerName,
-          onChanged: (v) =>
-              appState.updateInvoiceData(invoice.copyWith(customerName: v)),
-        ),
+        _buildCustomerAutocomplete(appState, invoice),
         const SizedBox(height: 16),
         const SizedBox(height: 16),
         const SizedBox(height: 24),
@@ -973,38 +945,65 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     }
   }
 
-  Widget _buildCustomerDropdown(AppState appState, Invoice invoice) {
+  Widget _buildCustomerAutocomplete(AppState appState, Invoice invoice) {
     final customers = appState.settings.customers;
+    return Autocomplete<String>(
+      initialValue: TextEditingValue(text: invoice.customerName),
+      optionsBuilder: (value) {
+        final query = value.text.trim().toLowerCase();
+        if (query.isEmpty) return customers.map((customer) => customer.name);
+        return customers
+            .map((customer) => customer.name)
+            .where((name) => name.toLowerCase().contains(query));
+      },
+      onSelected: (name) {
+        final customer = customers.firstWhere((item) => item.name == name);
+        appState.updateInvoiceData(
+          invoice.copyWith(
+            customerId: customer.id,
+            customerName: customer.name,
+            customerPreviousBalance: customer.previousBalance,
+          ),
+        );
+      },
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        return TextField(
+          controller: controller,
+          focusNode: focusNode,
+          onChanged: (value) => appState.updateInvoiceData(
+            invoice.copyWith(customerName: value, customerId: ''),
+          ),
+          decoration: const InputDecoration(
+            labelText: 'Customer Name',
+            hintText: 'Type a name or select a contact',
+            border: OutlineInputBorder(),
+          ),
+        );
+      },
+    );
+  }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          hint: const Text('Select Customer'),
-          value: invoice.customerId.isEmpty ? null : invoice.customerId,
-          items: customers.map((customer) {
-            return DropdownMenuItem(
-              value: customer.id,
-              child: Text(customer.name),
-            );
-          }).toList(),
-          onChanged: (customerId) {
-            if (customerId != null) {
-              final customer = customers.firstWhere((c) => c.id == customerId);
-              appState.updateInvoiceData(
-                invoice.copyWith(
-                  customerId: customer.id,
-                  customerName: customer.name,
-                  customerPreviousBalance: customer.previousBalance,
-                ),
-              );
-            }
-          },
-        ),
+  Future<void> _shareInvoice(BuildContext context, Invoice invoice) async {
+    final pdfBytes = await PdfService.generateInvoicePdfData(
+      invoice,
+      settings: context.read<AppState>().settings,
+    );
+    final matches = context.read<AppState>().settings.customers.where(
+      (customer) =>
+          customer.id == invoice.customerId ||
+          customer.name == invoice.customerName,
+    );
+    await ShareService.showWhatsAppShare(
+      context,
+      documentType: 'invoice',
+      documentNumber: invoice.invoiceNumber,
+      customerName: invoice.customerName,
+      recipientPhone: matches.isEmpty ? '' : matches.first.phone,
+      pdfBytes: pdfBytes,
+      fileName: DocumentNumberService.fileName(
+        number: invoice.invoiceNumber,
+        customerName: invoice.customerName,
+        extension: 'pdf',
       ),
     );
   }

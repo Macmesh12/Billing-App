@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=BillDoc
+Comment=Billing and job-card application
+Exec=/usr/bin/billdoc
+Icon=billdoc
+Terminal=false
+Type=Application
+Categories=Office;Finance;

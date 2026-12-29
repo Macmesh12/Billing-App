@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import '../widgets/custom_button.dart';
 import '../models/waybill.dart';
+import '../models/customer.dart';
 import '../services/api_service.dart';
 import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
@@ -84,25 +85,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
             IconButton(
               tooltip: 'Share to WhatsApp',
               icon: const Icon(Icons.share),
-              onPressed: () => ShareService.showWhatsAppShare(
-                context,
-                documentType: 'waybill',
-                documentNumber: waybill.waybillNumber,
-                customerName: waybill.consigneeName,
-                recipientPhone:
-                    appState.settings.customers
-                        .where(
-                          (customer) => customer.name == waybill.consigneeName,
-                        )
-                        .isEmpty
-                    ? ''
-                    : appState.settings.customers
-                          .firstWhere(
-                            (customer) =>
-                                customer.name == waybill.consigneeName,
-                          )
-                          .phone,
-              ),
+              onPressed: () => _shareWaybill(context, waybill),
             ),
           if (!isEditMode)
             TextButton.icon(
@@ -241,17 +224,22 @@ class _WaybillScreenState extends State<WaybillScreen> {
               'Shipper Details',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            if (settings.customers.isNotEmpty)
-              _buildShipperDropdown(appState, waybill),
           ],
         ),
         const SizedBox(height: 16),
 
-        _buildTextField(
+        _buildCustomerAutocomplete(
           label: 'Shipper Name',
           value: waybill.shipperName,
+          customers: settings.customers,
           onChanged: (v) =>
               appState.updateWaybillData(waybill.copyWith(shipperName: v)),
+          onSelected: (customer) => appState.updateWaybillData(
+            waybill.copyWith(
+              shipperName: customer.name,
+              shipperPhone: customer.phone,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
 
@@ -288,17 +276,22 @@ class _WaybillScreenState extends State<WaybillScreen> {
               'Consignee Details',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            if (settings.customers.isNotEmpty)
-              _buildConsigneeDropdown(appState, waybill),
           ],
         ),
         const SizedBox(height: 16),
 
-        _buildTextField(
+        _buildCustomerAutocomplete(
           label: 'Consignee Name',
           value: waybill.consigneeName,
+          customers: settings.customers,
           onChanged: (v) =>
               appState.updateWaybillData(waybill.copyWith(consigneeName: v)),
+          onSelected: (customer) => appState.updateWaybillData(
+            waybill.copyWith(
+              consigneeName: customer.name,
+              consigneePhone: customer.phone,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
 
@@ -792,72 +785,58 @@ class _WaybillScreenState extends State<WaybillScreen> {
     );
   }
 
-  Widget _buildShipperDropdown(AppState appState, Waybill waybill) {
-    final customers = appState.settings.customers;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          hint: const Text('Select Shipper'),
-          value: null,
-          items: customers.map((customer) {
-            return DropdownMenuItem(
-              value: customer.id,
-              child: Text(customer.name),
-            );
-          }).toList(),
-          onChanged: (customerId) {
-            if (customerId != null) {
-              final customer = customers.firstWhere((c) => c.id == customerId);
-              appState.updateWaybillData(
-                waybill.copyWith(
-                  shipperName: customer.name,
-                  shipperPhone: customer.phone,
-                ),
-              );
-            }
-          },
-        ),
-      ),
+  Widget _buildCustomerAutocomplete({
+    required String label,
+    required String value,
+    required List<Customer> customers,
+    required ValueChanged<String> onChanged,
+    required ValueChanged<Customer> onSelected,
+  }) {
+    return Autocomplete<String>(
+      initialValue: TextEditingValue(text: value),
+      optionsBuilder: (value) {
+        final query = value.text.trim().toLowerCase();
+        if (query.isEmpty) return customers.map((customer) => customer.name);
+        return customers
+            .map((customer) => customer.name)
+            .where((name) => name.toLowerCase().contains(query));
+      },
+      onSelected: (name) {
+        final customer = customers.firstWhere((item) => item.name == name);
+        onSelected(customer);
+      },
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        return TextField(
+          controller: controller,
+          focusNode: focusNode,
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: 'Type a name or select a contact',
+            border: const OutlineInputBorder(),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildConsigneeDropdown(AppState appState, Waybill waybill) {
-    final customers = appState.settings.customers;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          hint: const Text('Select Consignee'),
-          value: null,
-          items: customers.map((customer) {
-            return DropdownMenuItem(
-              value: customer.id,
-              child: Text(customer.name),
-            );
-          }).toList(),
-          onChanged: (customerId) {
-            if (customerId != null) {
-              final customer = customers.firstWhere((c) => c.id == customerId);
-              appState.updateWaybillData(
-                waybill.copyWith(
-                  consigneeName: customer.name,
-                  consigneePhone: customer.phone,
-                ),
-              );
-            }
-          },
-        ),
+  Future<void> _shareWaybill(BuildContext context, Waybill waybill) async {
+    final appState = context.read<AppState>();
+    final pdfBytes = await PdfService.generateWaybillPdfData(waybill);
+    final matches = appState.settings.customers.where(
+      (customer) => customer.name == waybill.consigneeName,
+    );
+    await ShareService.showWhatsAppShare(
+      context,
+      documentType: 'waybill',
+      documentNumber: waybill.waybillNumber,
+      customerName: waybill.consigneeName,
+      recipientPhone: matches.isEmpty ? '' : matches.first.phone,
+      pdfBytes: pdfBytes,
+      fileName: DocumentNumberService.fileName(
+        number: waybill.waybillNumber,
+        customerName: waybill.consigneeName,
+        extension: 'pdf',
       ),
     );
   }

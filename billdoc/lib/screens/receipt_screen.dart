@@ -83,28 +83,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             IconButton(
               tooltip: 'Share to WhatsApp',
               icon: const Icon(Icons.share),
-              onPressed: () => ShareService.showWhatsAppShare(
-                context,
-                documentType: 'receipt',
-                documentNumber: receipt.receiptNumber,
-                customerName: receipt.customerName,
-                recipientPhone:
-                    appState.settings.customers
-                        .where(
-                          (customer) =>
-                              customer.id == receipt.customerId ||
-                              customer.name == receipt.customerName,
-                        )
-                        .isEmpty
-                    ? ''
-                    : appState.settings.customers
-                          .firstWhere(
-                            (customer) =>
-                                customer.id == receipt.customerId ||
-                                customer.name == receipt.customerName,
-                          )
-                          .phone,
-              ),
+              onPressed: () => _shareReceipt(context, receipt),
             ),
           if (!isEditMode)
             TextButton.icon(
@@ -454,10 +433,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           ),
         ),
         const SizedBox(height: 32),
-        if (appState.settings.customers.isNotEmpty) ...[
-          _buildCustomerDropdown(appState, receipt),
-          const SizedBox(height: 16),
-        ],
         Row(
           children: [
             Expanded(
@@ -468,15 +443,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               ),
             ),
             const SizedBox(width: 16),
-            Expanded(
-              child: _buildTextField(
-                label: 'Received From',
-                value: receipt.customerName,
-                onChanged: (v) => appState.updateReceiptData(
-                  receipt.copyWith(customerName: v),
-                ),
-              ),
-            ),
+            Expanded(child: _buildCustomerAutocomplete(appState, receipt)),
           ],
         ),
         const SizedBox(height: 16),
@@ -792,25 +759,19 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     );
   }
 
-  Widget _buildCustomerDropdown(AppState appState, Receipt receipt) {
+  Widget _buildCustomerAutocomplete(AppState appState, Receipt receipt) {
     final customers = appState.settings.customers;
-    return DropdownButtonFormField<String>(
-      value: receipt.customerId.isEmpty ? null : receipt.customerId,
-      decoration: const InputDecoration(
-        labelText: 'Choose saved contact',
-        border: OutlineInputBorder(),
-      ),
-      items: customers
-          .map(
-            (customer) => DropdownMenuItem<String>(
-              value: customer.id,
-              child: Text(customer.name),
-            ),
-          )
-          .toList(),
-      onChanged: (id) {
-        if (id == null) return;
-        final customer = customers.firstWhere((item) => item.id == id);
+    return Autocomplete<String>(
+      initialValue: TextEditingValue(text: receipt.customerName),
+      optionsBuilder: (value) {
+        final query = value.text.trim().toLowerCase();
+        if (query.isEmpty) return customers.map((customer) => customer.name);
+        return customers
+            .map((customer) => customer.name)
+            .where((name) => name.toLowerCase().contains(query));
+      },
+      onSelected: (name) {
+        final customer = customers.firstWhere((item) => item.name == name);
         appState.updateReceiptData(
           receipt.copyWith(
             customerId: customer.id,
@@ -818,6 +779,43 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           ),
         );
       },
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        return TextField(
+          controller: controller,
+          focusNode: focusNode,
+          onChanged: (value) => appState.updateReceiptData(
+            receipt.copyWith(customerName: value, customerId: ''),
+          ),
+          decoration: const InputDecoration(
+            labelText: 'Received From',
+            hintText: 'Type a name or select a contact',
+            border: OutlineInputBorder(),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _shareReceipt(BuildContext context, Receipt receipt) async {
+    final appState = context.read<AppState>();
+    final pdfBytes = await PdfService.generateReceiptPdfData(receipt);
+    final matches = appState.settings.customers.where(
+      (customer) =>
+          customer.id == receipt.customerId ||
+          customer.name == receipt.customerName,
+    );
+    await ShareService.showWhatsAppShare(
+      context,
+      documentType: 'receipt',
+      documentNumber: receipt.receiptNumber,
+      customerName: receipt.customerName,
+      recipientPhone: matches.isEmpty ? '' : matches.first.phone,
+      pdfBytes: pdfBytes,
+      fileName: DocumentNumberService.fileName(
+        number: receipt.receiptNumber,
+        customerName: receipt.customerName,
+        extension: 'pdf',
+      ),
     );
   }
 

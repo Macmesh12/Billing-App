@@ -1001,8 +1001,8 @@ class PdfService {
   static Future<Uint8List> generateJobCardPdfData(JobCard jobCard) async {
     pw.Widget card() {
       return pw.Container(
-        height: 250,
-        padding: const pw.EdgeInsets.all(6),
+        height: 760,
+        padding: const pw.EdgeInsets.all(20),
         decoration: pw.BoxDecoration(
           color: PdfColors.white,
           border: pw.Border.all(
@@ -1017,20 +1017,20 @@ class PdfService {
             pw.Container(
               width: double.infinity,
               padding: const pw.EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 5,
+                horizontal: 16,
+                vertical: 12,
               ),
               decoration: pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFF172033),
+                color: PdfColor.fromInt(0xFFEAB308),
                 borderRadius: pw.BorderRadius.circular(4),
               ),
               child: pw.Text(
-                'ORDER NO. ${jobCard.orderNumber}',
+                'ORDER NUMBER ${jobCard.orderNumber}',
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(
-                  fontSize: 14,
+                  fontSize: 28,
                   fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
+                  color: PdfColors.black,
                 ),
               ),
             ),
@@ -1041,7 +1041,7 @@ class PdfService {
                 pw.Text(
                   'Date: ${jobCard.date}',
                   style: pw.TextStyle(
-                    fontSize: 7,
+                    fontSize: 12,
                     fontWeight: pw.FontWeight.bold,
                     color: PdfColor.fromInt(0xFF172033),
                   ),
@@ -1049,7 +1049,7 @@ class PdfService {
                 pw.Text(
                   'Order No.: ${jobCard.orderNumber}',
                   style: pw.TextStyle(
-                    fontSize: 7,
+                    fontSize: 12,
                     fontWeight: pw.FontWeight.bold,
                     color: PdfColor.fromInt(0xFF172033),
                   ),
@@ -1058,7 +1058,7 @@ class PdfService {
             ),
             pw.SizedBox(height: 3),
             pw.Container(
-              padding: const pw.EdgeInsets.all(3),
+              padding: const pw.EdgeInsets.all(10),
               decoration: pw.BoxDecoration(
                 color: PdfColor.fromInt(0xFFF8FAFC),
                 border: pw.Border.all(color: PdfColor.fromInt(0xFFCBD5E1)),
@@ -1070,15 +1070,15 @@ class PdfService {
                     alignment: pw.Alignment.centerLeft,
                     child: pw.Text(
                       'CLIENT ACNT.: ${jobCard.clientName}',
-                      style: const pw.TextStyle(fontSize: 7),
+                      style: const pw.TextStyle(fontSize: 12),
                     ),
                   ),
-                  pw.Divider(color: PdfColors.grey400, height: 4),
+                  pw.Divider(color: PdfColors.grey400, height: 8),
                   pw.Align(
                     alignment: pw.Alignment.centerLeft,
                     child: pw.Text(
                       'WORK FILE.: ${jobCard.workFile}',
-                      style: const pw.TextStyle(fontSize: 7),
+                      style: const pw.TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
@@ -1092,8 +1092,8 @@ class PdfService {
                   .map(
                     (type) => pw.Container(
                       padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
+                        horizontal: 8,
+                        vertical: 5,
                       ),
                       decoration: pw.BoxDecoration(
                         color: PdfColor.fromInt(0xFFFFF4C2),
@@ -1101,7 +1101,7 @@ class PdfService {
                       ),
                       child: pw.Text(
                         type,
-                        style: const pw.TextStyle(fontSize: 5.5),
+                        style: const pw.TextStyle(fontSize: 10),
                       ),
                     ),
                   )
@@ -1111,7 +1111,7 @@ class PdfService {
             pw.Expanded(
               child: pw.Container(
                 width: double.infinity,
-                padding: const pw.EdgeInsets.all(4),
+                padding: const pw.EdgeInsets.all(10),
                 decoration: pw.BoxDecoration(
                   color: PdfColors.white,
                   border: pw.Border.all(color: PdfColor.fromInt(0xFFCBD5E1)),
@@ -1120,7 +1120,7 @@ class PdfService {
                 child: pw.Text(
                   'DETAILED DESCRIPTION:\n${jobCard.detailedDescription}',
                   style: const pw.TextStyle(
-                    fontSize: 6,
+                    fontSize: 11,
                     color: PdfColors.grey600,
                   ),
                 ),
@@ -1136,27 +1136,7 @@ class PdfService {
       pw.Page(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(18),
-        build: (context) => pw.Table(
-          columnWidths: const {
-            0: pw.FlexColumnWidth(),
-            1: pw.FlexColumnWidth(),
-          },
-          children: List.generate(
-            3,
-            (_) => pw.TableRow(
-              children: [
-                pw.Padding(
-                  padding: const pw.EdgeInsets.only(right: 5, bottom: 6),
-                  child: card(),
-                ),
-                pw.Padding(
-                  padding: const pw.EdgeInsets.only(left: 5, bottom: 6),
-                  child: card(),
-                ),
-              ],
-            ),
-          ),
-        ),
+        build: (context) => card(),
       ),
     );
     return pdf.save();

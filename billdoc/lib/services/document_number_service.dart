@@ -17,8 +17,6 @@ enum DocumentType {
 /// finalized billing folder and the draft folder are scanned so a new draft
 /// cannot reuse a number that is already in progress.
 class DocumentNumberService {
-  static final Map<String, int> _reservedNumbers = {};
-
   static Future<String> nextNumber({
     required DocumentType type,
     String billingPath = '',
@@ -27,20 +25,16 @@ class DocumentNumberService {
     final now = DateTime.now();
     final year = now.year.toString();
     final month = now.month.toString().padLeft(2, '0');
-    final key = '${type.prefix}/$year/$month';
-
     final highestSaved = await _highestSavedNumber(
       type: type,
       year: year,
       month: month,
       roots: {billingPath, draftPath},
     );
-    final next = [highestSaved + 1, (_reservedNumbers[key] ?? 0) + 1].reduce(
-      (a, b) => a > b ? a : b,
-    );
-    _reservedNumbers[key] = next;
-
-    return '$key/${next.toString().padLeft(4, '0')}';
+    // Numbers are based only on files already saved to disk. Merely opening
+    // a new document must not consume a number.
+    final next = highestSaved + 1;
+    return '${type.prefix}/$year/$month/${next.toString().padLeft(4, '0')}';
   }
 
   /// Builds a safe default filename while preserving the readable number.
@@ -55,7 +49,9 @@ class DocumentNumberService {
         ? ''
         : customerName.trim().split(RegExp(r'\s+')).first;
     final safeFirstName = firstName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final stem = safeFirstName.isEmpty ? safeNumber : '${safeNumber}_$safeFirstName';
+    final stem = safeFirstName.isEmpty
+        ? safeNumber
+        : '${safeNumber}_$safeFirstName';
     return '$stem.$extension';
   }
 
@@ -75,7 +71,10 @@ class DocumentNumberService {
       final directory = Directory(root);
       if (!await directory.exists()) continue;
 
-      await for (final entity in directory.list(recursive: true, followLinks: false)) {
+      await for (final entity in directory.list(
+        recursive: true,
+        followLinks: false,
+      )) {
         if (entity is! File) continue;
 
         highest = _maxMatch(highest, pattern, entity.uri.pathSegments.last);

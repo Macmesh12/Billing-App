@@ -1,0 +1,9 @@
+Package: billdoc
+Version: 1.2.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: BillDoc
+Depends: libgtk-3-0
+Description: BillDoc billing and job-card application
+ BillDoc creates invoices, receipts, waybills, and job cards.

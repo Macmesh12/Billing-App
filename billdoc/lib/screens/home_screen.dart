@@ -44,7 +44,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 LeftNav(
                   activeView: appState.activeView,
                   onNavigate: (view) {
-                    appState.setActiveView(view);
+                    if (view == 'invoice' ||
+                        view == 'receipt' ||
+                        view == 'waybill') {
+                      appState.startNewDocument(view);
+                    } else {
+                      appState.setActiveView(view);
+                    }
                   },
                 ),
 
@@ -58,7 +64,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     activeView: appState.activeView,
                     onNavigate: (view) {
                       Navigator.pop(context);
-                      appState.setActiveView(view);
+                      if (view == 'invoice' ||
+                          view == 'receipt' ||
+                          view == 'waybill') {
+                        appState.startNewDocument(view);
+                      } else {
+                        appState.setActiveView(view);
+                      }
                     },
                   ),
                 )
@@ -507,7 +519,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 iconColor: const Color(0xFF6366F1),
                 iconBg: const Color(0xFFE0E7FF),
                 label: 'Active Shipments',
-                value: '2',
+                value: '${appState.recentWaybills.length}',
               ),
               _buildStatCard(
                 icon: Icons.description,

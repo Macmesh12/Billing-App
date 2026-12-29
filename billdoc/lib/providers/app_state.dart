@@ -53,6 +53,22 @@ class AppState with ChangeNotifier {
     notifyListeners();
   }
 
+  void startNewDocument(String view) {
+    switch (view) {
+      case 'invoice':
+        _invoiceData = Invoice();
+        break;
+      case 'receipt':
+        _receiptData = Receipt();
+        break;
+      case 'waybill':
+        _waybillData = Waybill();
+        break;
+    }
+    _activeView = view;
+    notifyListeners();
+  }
+
   void setActiveTab(String tab) {
     _activeTab = tab;
     notifyListeners();
