@@ -7,6 +7,8 @@ import '../models/waybill.dart';
 import '../services/api_service.dart';
 import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
+import '../services/share_service.dart';
+import '../widgets/document_footer.dart';
 import 'package:path/path.dart' as path;
 
 class WaybillScreen extends StatefulWidget {
@@ -29,7 +31,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
     try {
       final appState = Provider.of<AppState>(context, listen: false);
       final waybill = appState.waybillData;
-      
+
       // Only fetch new number if current waybill number is empty or a placeholder
       if (waybill.waybillNumber.isEmpty ||
           waybill.waybillNumber.startsWith('WB-') ||
@@ -77,6 +79,30 @@ class _WaybillScreenState extends State<WaybillScreen> {
               icon: const Icon(Icons.edit),
               label: const Text('Edit'),
               onPressed: () => setState(() => isEditMode = true),
+            ),
+          if (!isEditMode)
+            IconButton(
+              tooltip: 'Share to WhatsApp',
+              icon: const Icon(Icons.share),
+              onPressed: () => ShareService.showWhatsAppShare(
+                context,
+                documentType: 'waybill',
+                documentNumber: waybill.waybillNumber,
+                customerName: waybill.consigneeName,
+                recipientPhone:
+                    appState.settings.customers
+                        .where(
+                          (customer) => customer.name == waybill.consigneeName,
+                        )
+                        .isEmpty
+                    ? ''
+                    : appState.settings.customers
+                          .firstWhere(
+                            (customer) =>
+                                customer.name == waybill.consigneeName,
+                          )
+                          .phone,
+              ),
             ),
           if (!isEditMode)
             TextButton.icon(
@@ -161,7 +187,8 @@ class _WaybillScreenState extends State<WaybillScreen> {
                         lastDate: DateTime(2100),
                       );
                       if (picked != null) {
-                        final formattedDate = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                        final formattedDate =
+                            '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
                         appState.updateWaybillData(
                           waybill.copyWith(date: formattedDate),
                         );
@@ -180,9 +207,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            waybill.date.isEmpty
-                                ? 'Select Date'
-                                : waybill.date,
+                            waybill.date.isEmpty ? 'Select Date' : waybill.date,
                             style: TextStyle(
                               color: waybill.date.isEmpty
                                   ? Colors.grey
@@ -216,8 +241,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
               'Shipper Details',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            if (settings.enableCustomerManagement &&
-                settings.customers.isNotEmpty)
+            if (settings.customers.isNotEmpty)
               _buildShipperDropdown(appState, waybill),
           ],
         ),
@@ -264,8 +288,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
               'Consignee Details',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            if (settings.enableCustomerManagement &&
-                settings.customers.isNotEmpty)
+            if (settings.customers.isNotEmpty)
               _buildConsigneeDropdown(appState, waybill),
           ],
         ),
@@ -456,10 +479,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Text(
-                'Issued By: ',
-                style: TextStyle(color: Colors.grey),
-              ),
+              const Text('Issued By: ', style: TextStyle(color: Colors.grey)),
               Text(
                 waybill.issuer,
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -728,6 +748,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
             child: Text(waybill.specialInstructions),
           ),
         ],
+        const DocumentFooter(),
       ],
     );
   }
@@ -756,9 +777,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
           maxLines: maxLines,
           onChanged: readOnly ? null : onChanged,
           readOnly: readOnly,
-          style: readOnly
-              ? const TextStyle(fontWeight: FontWeight.bold)
-              : null,
+          style: readOnly ? const TextStyle(fontWeight: FontWeight.bold) : null,
           decoration: InputDecoration(
             filled: readOnly,
             fillColor: readOnly ? Colors.grey.shade100 : null,
@@ -798,6 +817,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
               appState.updateWaybillData(
                 waybill.copyWith(
                   shipperName: customer.name,
+                  shipperPhone: customer.phone,
                 ),
               );
             }
@@ -832,6 +852,7 @@ class _WaybillScreenState extends State<WaybillScreen> {
               appState.updateWaybillData(
                 waybill.copyWith(
                   consigneeName: customer.name,
+                  consigneePhone: customer.phone,
                 ),
               );
             }

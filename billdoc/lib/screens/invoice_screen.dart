@@ -7,6 +7,8 @@ import '../widgets/custom_button.dart';
 import '../services/api_service.dart';
 import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
+import '../services/share_service.dart';
+import '../widgets/document_footer.dart';
 import 'package:path/path.dart' as path;
 
 class InvoiceScreen extends StatefulWidget {
@@ -30,9 +32,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     try {
       final appState = Provider.of<AppState>(context, listen: false);
       final invoice = appState.invoiceData;
-      
+
       // Only fetch new number if current invoice number is empty or a placeholder
-      if (invoice.invoiceNumber.isEmpty || invoice.invoiceNumber.startsWith('INV-')) {
+      if (invoice.invoiceNumber.isEmpty ||
+          invoice.invoiceNumber.startsWith('INV-')) {
         final nextNumber = await ApiService.getNextInvoiceNumber(
           billingPath: appState.settings.pdfExportPath,
           draftPath: appState.settings.draftSavePath,
@@ -75,6 +78,27 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               icon: const Icon(Icons.edit),
               label: const Text('Edit'),
               onPressed: () => setState(() => isEditMode = true),
+            ),
+          if (!isEditMode)
+            IconButton(
+              tooltip: 'Share to WhatsApp',
+              icon: const Icon(Icons.share),
+              onPressed: () => ShareService.showWhatsAppShare(
+                context,
+                documentType: 'invoice',
+                documentNumber: invoice.invoiceNumber,
+                customerName: invoice.customerName,
+                recipientPhone:
+                    appState.settings.customers
+                        .where((customer) => customer.id == invoice.customerId)
+                        .isEmpty
+                    ? ''
+                    : appState.settings.customers
+                          .firstWhere(
+                            (customer) => customer.id == invoice.customerId,
+                          )
+                          .phone,
+              ),
             ),
           if (!isEditMode)
             TextButton.icon(
@@ -161,7 +185,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                         lastDate: DateTime(2100),
                       );
                       if (picked != null) {
-                        final formattedDate = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                        final formattedDate =
+                            '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
                         appState.updateInvoiceData(
                           invoice.copyWith(date: formattedDate),
                         );
@@ -180,9 +205,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            invoice.date.isEmpty
-                                ? 'Select Date'
-                                : invoice.date,
+                            invoice.date.isEmpty ? 'Select Date' : invoice.date,
                             style: TextStyle(
                               color: invoice.date.isEmpty
                                   ? Colors.grey
@@ -217,8 +240,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               'Customer Details',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            if (settings.enableCustomerManagement &&
-                settings.customers.isNotEmpty)
+            if (settings.customers.isNotEmpty)
               _buildCustomerDropdown(appState, invoice),
           ],
         ),
@@ -439,19 +461,22 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 ),
               ],
               if (settings.applyTax) ...[
-                ...settings.activeTaxes.map((tax) => _buildTotalRow(
-                  '${tax.name} (${tax.rate}%)',
-                  invoice.calculateTax(tax),
-                  'GHS',
-                )),
+                ...settings.activeTaxes.map(
+                  (tax) => _buildTotalRow(
+                    '${tax.name} (${tax.rate}%)',
+                    invoice.calculateTax(tax),
+                    'GHS',
+                  ),
+                ),
               ],
               const Divider(),
               _buildTotalRow(
                 'GRAND TOTAL',
                 invoice.calculateGrandTotalFromTaxes(
-                  applyTax: settings.applyTax,
-                  taxes: settings.activeTaxes,
-                ) + invoice.customerPreviousBalance,
+                      applyTax: settings.applyTax,
+                      taxes: settings.activeTaxes,
+                    ) +
+                    invoice.customerPreviousBalance,
                 'GHS',
                 isTotal: true,
               ),
@@ -686,19 +711,22 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               ),
             ],
             if (settings.applyTax) ...[
-              ...settings.activeTaxes.map((tax) => _buildTotalRow(
-                '${tax.name} (${tax.rate}%)',
-                invoice.calculateTax(tax),
-                'GHS',
-              )),
+              ...settings.activeTaxes.map(
+                (tax) => _buildTotalRow(
+                  '${tax.name} (${tax.rate}%)',
+                  invoice.calculateTax(tax),
+                  'GHS',
+                ),
+              ),
             ],
             const Divider(),
             _buildTotalRow(
               'GRAND TOTAL',
               invoice.calculateGrandTotalFromTaxes(
-                applyTax: settings.applyTax,
-                taxes: settings.activeTaxes,
-              ) + invoice.customerPreviousBalance,
+                    applyTax: settings.applyTax,
+                    taxes: settings.activeTaxes,
+                  ) +
+                  invoice.customerPreviousBalance,
               'GHS',
               isTotal: true,
             ),
@@ -708,9 +736,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         if (settings.invoiceNote.isNotEmpty) ...[
           const Text('Notes:', style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(settings.invoiceNote, style: const TextStyle(color: Colors.grey)),
+          Text(
+            settings.invoiceNote,
+            style: const TextStyle(color: Colors.grey),
+          ),
         ],
-        const SizedBox(height: 32),        // Payment Terms
+        const SizedBox(height: 32), // Payment Terms
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -749,10 +780,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                   const SizedBox(height: 8),
                   const Text(
                     'Management Signature',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey,
-                    ),
+                    style: TextStyle(fontSize: 10, color: Colors.grey),
                   ),
                 ],
               ),
@@ -760,6 +788,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           ],
         ),
         const SizedBox(height: 24),
+        const DocumentFooter(),
       ],
     );
   }

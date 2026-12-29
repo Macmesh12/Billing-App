@@ -1,0 +1,356 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:path/path.dart' as path;
+import 'package:provider/provider.dart';
+import '../models/job_card.dart';
+import '../providers/app_state.dart';
+import '../services/document_number_service.dart';
+import '../services/job_card_service.dart';
+import '../services/pdf_service.dart';
+import '../services/share_service.dart';
+
+const _jobTypes = [
+  'PAPER. W',
+  'CARD. W',
+  'LARGE F P.',
+  'DTF / UV',
+  'PLOTTING',
+  'EMBROIDERY',
+  'LAMINATION',
+  'SOUVENIRS',
+  'SAV',
+  'T SAV',
+  'FLEXY',
+  'SCOTCH',
+  'VINNYL',
+  'PRINTABLE VINNYL',
+  'BOND PAPER',
+  'MATT / ART PAPER',
+  'MATT / ART CARD',
+  'SPECIAL MAT.',
+  'CREATIVES',
+  'CUTTING',
+  'WEB/APP',
+  'BRANDING',
+  'Print & Cut',
+  'Hand Cut',
+];
+
+class JobCardScreen extends StatefulWidget {
+  const JobCardScreen({super.key});
+
+  @override
+  State<JobCardScreen> createState() => _JobCardScreenState();
+}
+
+class _JobCardScreenState extends State<JobCardScreen> {
+  JobCard _jobCard = JobCard(date: _today());
+  bool _preview = false;
+
+  static String _today() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrderNumber();
+  }
+
+  Future<void> _loadOrderNumber() async {
+    final number = await JobCardService.nextOrderNumber();
+    if (mounted)
+      setState(() => _jobCard = _jobCard.copyWith(orderNumber: number));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.read<AppState>();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_preview ? 'Job Card Preview' : 'Create Job Card'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => appState.setActiveView('home'),
+        ),
+        actions: [
+          if (_preview) ...[
+            IconButton(
+              tooltip: 'Share to WhatsApp',
+              icon: const Icon(Icons.share),
+              onPressed: () => ShareService.showWhatsAppShare(
+                context,
+                documentType: 'job card',
+                documentNumber: _jobCard.orderNumber,
+                customerName: _jobCard.clientName,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Export PDF',
+              icon: const Icon(Icons.print),
+              onPressed: () => _exportPdf(context),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() => _preview = false),
+              icon: const Icon(Icons.edit),
+              label: const Text('Edit'),
+            ),
+          ] else
+            TextButton.icon(
+              onPressed: () => setState(() => _preview = true),
+              icon: const Icon(Icons.visibility),
+              label: const Text('Preview'),
+            ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 800),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: _preview ? _buildPreview() : _buildEditor(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'PRODUCTION',
+          style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900),
+        ),
+        const Divider(thickness: 3),
+        Row(
+          children: [
+            Expanded(
+              child: _field(
+                'Date',
+                _jobCard.date,
+                (v) => setState(() => _jobCard = _jobCard.copyWith(date: v)),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: _readOnlyField('Order No.', _jobCard.orderNumber)),
+          ],
+        ),
+        _field(
+          'Client account / name',
+          _jobCard.clientName,
+          (v) => setState(() => _jobCard = _jobCard.copyWith(clientName: v)),
+        ),
+        _field(
+          'Work file',
+          _jobCard.workFile,
+          (v) => setState(() => _jobCard = _jobCard.copyWith(workFile: v)),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Type of work',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 4,
+          runSpacing: 0,
+          children: _jobTypes
+              .map(
+                (type) => SizedBox(
+                  width: 180,
+                  child: CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(type, style: const TextStyle(fontSize: 12)),
+                    value: _jobCard.workTypes.contains(type),
+                    onChanged: (checked) {
+                      final types = List<String>.from(_jobCard.workTypes);
+                      checked == true ? types.add(type) : types.remove(type);
+                      setState(
+                        () => _jobCard = _jobCard.copyWith(workTypes: types),
+                      );
+                    },
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+        _field(
+          'Detailed description',
+          _jobCard.detailedDescription,
+          (v) => setState(
+            () => _jobCard = _jobCard.copyWith(detailedDescription: v),
+          ),
+          maxLines: 5,
+        ),
+        const SizedBox(height: 16),
+        ElevatedButton.icon(
+          onPressed: () => setState(() => _preview = true),
+          icon: const Icon(Icons.visibility),
+          label: const Text('Preview Job Card'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreview() {
+    return _jobCardPanel(_jobCard, large: true);
+  }
+
+  Widget _jobCardPanel(JobCard card, {bool large = false}) {
+    final selected = card.workTypes.toSet();
+    return Container(
+      padding: EdgeInsets.all(large ? 18 : 8),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.black, width: large ? 2 : 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Text(
+              'PRODUCTION',
+              style: TextStyle(
+                fontSize: large ? 32 : 12,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          Divider(thickness: large ? 3 : 1),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Date: ${card.date}',
+                style: TextStyle(
+                  fontSize: large ? 14 : 6,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Order No.: ${card.orderNumber}',
+                style: TextStyle(
+                  fontSize: large ? 14 : 6,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          _previewLine('CLIENT ACNT.', card.clientName, large),
+          _previewLine('WORK FILE', card.workFile, large),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: large ? 10 : 4,
+            runSpacing: 2,
+            children: _jobTypes
+                .map(
+                  (type) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        selected.contains(type)
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        size: large ? 18 : 8,
+                      ),
+                      Text(type, style: TextStyle(fontSize: large ? 10 : 5)),
+                    ],
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            height: large ? 150 : 45,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(border: Border.all(color: Colors.grey)),
+            child: Text(
+              'DETAILED DESCRIPTION:\n${card.detailedDescription}',
+              style: TextStyle(
+                fontSize: large ? 11 : 5,
+                color: Colors.grey.shade700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _previewLine(String label, String value, bool large) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(large ? 7 : 3),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade400),
+      ),
+      child: Text('$label: $value', style: TextStyle(fontSize: large ? 13 : 6)),
+    );
+  }
+
+  Widget _field(
+    String label,
+    String value,
+    ValueChanged<String> onChanged, {
+    int maxLines = 1,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        initialValue: value,
+        maxLines: maxLines,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  Widget _readOnlyField(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      initialValue: value,
+      readOnly: true,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: Colors.grey.shade100,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
+
+  Future<void> _exportPdf(BuildContext context) async {
+    final settings = context.read<AppState>().settings;
+    if (settings.pdfExportPath.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please set PDF export path in Settings')),
+      );
+      return;
+    }
+    final bytes = await PdfService.generateJobCardPdfData(_jobCard);
+    final directory = Directory(path.join(settings.pdfExportPath, 'job_cards'));
+    await directory.create(recursive: true);
+    final filename = DocumentNumberService.fileName(
+      number: 'JOBCARD-${_jobCard.date}-${_jobCard.orderNumber}',
+      customerName: _jobCard.clientName,
+      extension: 'pdf',
+    );
+    await File(path.join(directory.path, filename)).writeAsBytes(bytes);
+    if (context.mounted)
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Job card PDF exported')));
+  }
+}

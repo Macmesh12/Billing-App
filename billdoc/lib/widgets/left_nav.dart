@@ -38,10 +38,7 @@ class LeftNav extends StatelessWidget {
                 const SizedBox(height: 4),
                 const Text(
                   'Document Management',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF6B7280),
-                  ),
+                  style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                 ),
               ],
             ),
@@ -75,6 +72,18 @@ class LeftNav extends StatelessWidget {
                   label: 'Create Waybill',
                   active: activeView == 'waybill',
                   onTap: () => onNavigate('waybill'),
+                ),
+                NavLink(
+                  icon: Icons.contacts_outlined,
+                  label: 'Contacts',
+                  active: activeView == 'contacts',
+                  onTap: () => onNavigate('contacts'),
+                ),
+                NavLink(
+                  icon: Icons.assignment_outlined,
+                  label: 'Job Card',
+                  active: activeView == 'job_card',
+                  onTap: () => onNavigate('job_card'),
                 ),
                 NavLink(
                   icon: Icons.save_outlined,
@@ -142,7 +151,9 @@ class NavLink extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                color: active ? const Color(0xFF78350F) : const Color(0xFF374151),
+                color: active
+                    ? const Color(0xFF78350F)
+                    : const Color(0xFF374151),
               ),
             ),
           ],

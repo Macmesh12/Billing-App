@@ -19,6 +19,8 @@ import 'invoice_screen.dart';
 import 'receipt_screen.dart';
 import 'waybill_screen.dart';
 import 'settings_screen.dart';
+import 'contacts_screen.dart';
+import 'job_card_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
           body: Row(
             children: [
               // Left Navigation
-              if (isDesktop) 
+              if (isDesktop)
                 LeftNav(
                   activeView: appState.activeView,
                   onNavigate: (view) {
@@ -47,9 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
 
               // Main Content
-              Expanded(
-                child: _buildMainContent(context, appState),
-              ),
+              Expanded(child: _buildMainContent(context, appState)),
             ],
           ),
           drawer: !isDesktop
@@ -76,6 +76,10 @@ class _HomeScreenState extends State<HomeScreen> {
         return const ReceiptScreen();
       case 'waybill':
         return const WaybillScreen();
+      case 'contacts':
+        return const ContactsScreen();
+      case 'job_card':
+        return const JobCardScreen();
       case 'drafts':
         return _buildDraftsView(context, appState);
       case 'settings':
@@ -107,18 +111,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 // Hero
                 const Text(
                   'Billing & Document Management',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 const Text(
                   'Create invoices, receipts, and waybills - manage all your business documents in one place',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF6B7280),
-                  ),
+                  style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                 ),
                 const SizedBox(height: 32),
 
@@ -170,7 +168,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Could not generate number: $e')),
+                          SnackBar(
+                            content: Text('Could not generate number: $e'),
+                          ),
                         );
                       }
                     }
@@ -256,10 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Text(
                   'Saved Drafts',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -278,10 +275,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (appState.activeTab == 'invoices') {
                       // Get the next local invoice number.
                       try {
-                        final nextNumber = await ApiService.getNextInvoiceNumber(
-                          billingPath: appState.settings.pdfExportPath,
-                          draftPath: appState.settings.draftSavePath,
-                        );
+                        final nextNumber =
+                            await ApiService.getNextInvoiceNumber(
+                              billingPath: appState.settings.pdfExportPath,
+                              draftPath: appState.settings.draftSavePath,
+                            );
                         final newInvoice = Invoice(
                           invoiceNumber: nextNumber,
                           date: DateTime.now().toString().split(' ')[0],
@@ -292,7 +290,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to generate invoice number: $e'),
+                              content: Text(
+                                'Failed to generate invoice number: $e',
+                              ),
                               backgroundColor: Colors.orange,
                             ),
                           );
@@ -301,10 +301,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     } else if (appState.activeTab == 'receipts') {
                       // Get the next local receipt number.
                       try {
-                        final nextNumber = await ApiService.getNextReceiptNumber(
-                          billingPath: appState.settings.pdfExportPath,
-                          draftPath: appState.settings.draftSavePath,
-                        );
+                        final nextNumber =
+                            await ApiService.getNextReceiptNumber(
+                              billingPath: appState.settings.pdfExportPath,
+                              draftPath: appState.settings.draftSavePath,
+                            );
                         final newReceipt = Receipt(
                           receiptNumber: nextNumber,
                           date: DateTime.now().toString().split(' ')[0],
@@ -315,7 +316,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to generate receipt number: $e'),
+                              content: Text(
+                                'Failed to generate receipt number: $e',
+                              ),
                               backgroundColor: Colors.orange,
                             ),
                           );
@@ -324,10 +327,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     } else {
                       // Get the next local waybill number.
                       try {
-                        final nextNumber = await ApiService.getNextWaybillNumber(
-                          billingPath: appState.settings.pdfExportPath,
-                          draftPath: appState.settings.draftSavePath,
-                        );
+                        final nextNumber =
+                            await ApiService.getNextWaybillNumber(
+                              billingPath: appState.settings.pdfExportPath,
+                              draftPath: appState.settings.draftSavePath,
+                            );
                         final newWaybill = Waybill(
                           waybillNumber: nextNumber,
                           date: DateTime.now().toString().split(' ')[0],
@@ -338,7 +342,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to generate waybill number: $e'),
+                              content: Text(
+                                'Failed to generate waybill number: $e',
+                              ),
                               backgroundColor: Colors.orange,
                             ),
                           );
@@ -401,7 +407,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (appState.activeTab == 'invoices') {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final crossAxisCount = constraints.maxWidth > 900 ? 3 : constraints.maxWidth > 600 ? 2 : 1;
+          final crossAxisCount = constraints.maxWidth > 900
+              ? 3
+              : constraints.maxWidth > 600
+              ? 2
+              : 1;
           return GridView.count(
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 24,
@@ -438,7 +448,11 @@ class _HomeScreenState extends State<HomeScreen> {
     } else if (appState.activeTab == 'receipts') {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final crossAxisCount = constraints.maxWidth > 900 ? 3 : constraints.maxWidth > 600 ? 2 : 1;
+          final crossAxisCount = constraints.maxWidth > 900
+              ? 3
+              : constraints.maxWidth > 600
+              ? 2
+              : 1;
           return GridView.count(
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 24,
@@ -475,7 +489,11 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final crossAxisCount = constraints.maxWidth > 900 ? 3 : constraints.maxWidth > 600 ? 2 : 1;
+          final crossAxisCount = constraints.maxWidth > 900
+              ? 3
+              : constraints.maxWidth > 600
+              ? 2
+              : 1;
           return GridView.count(
             crossAxisCount: crossAxisCount,
             crossAxisSpacing: 24,
@@ -591,9 +609,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Download PDF for draft documents
-  Future<void> _downloadDraftPdf(BuildContext context, AppState appState, String id) async {
+  Future<void> _downloadDraftPdf(
+    BuildContext context,
+    AppState appState,
+    String id,
+  ) async {
     final pdfExportPath = appState.settings.pdfExportPath;
-    
+
     if (pdfExportPath.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -631,13 +653,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       if (appState.activeTab == 'invoices') {
-        final invoice = appState.draftInvoices.firstWhere((i) => i.invoiceNumber == id);
+        final invoice = appState.draftInvoices.firstWhere(
+          (i) => i.invoiceNumber == id,
+        );
         await _generateInvoicePdf(context, invoice, pdfExportPath);
       } else if (appState.activeTab == 'receipts') {
-        final receipt = appState.draftReceipts.firstWhere((r) => r.receiptNumber == id);
+        final receipt = appState.draftReceipts.firstWhere(
+          (r) => r.receiptNumber == id,
+        );
         await _generateReceiptPdf(context, receipt, pdfExportPath);
       } else {
-        final waybill = appState.draftWaybills.firstWhere((w) => w.waybillNumber == id);
+        final waybill = appState.draftWaybills.firstWhere(
+          (w) => w.waybillNumber == id,
+        );
         await _generateWaybillPdf(context, waybill, pdfExportPath);
       }
     } catch (e) {
@@ -654,9 +682,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Download PDF for recent documents
-  Future<void> _downloadRecentPdf(BuildContext context, AppState appState, String id) async {
+  Future<void> _downloadRecentPdf(
+    BuildContext context,
+    AppState appState,
+    String id,
+  ) async {
     final pdfExportPath = appState.settings.pdfExportPath;
-    
+
     if (pdfExportPath.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -694,13 +726,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       if (appState.activeTab == 'invoices') {
-        final invoice = appState.recentInvoices.firstWhere((i) => i.invoiceNumber == id);
+        final invoice = appState.recentInvoices.firstWhere(
+          (i) => i.invoiceNumber == id,
+        );
         await _generateInvoicePdf(context, invoice, pdfExportPath);
       } else if (appState.activeTab == 'receipts') {
-        final receipt = appState.recentReceipts.firstWhere((r) => r.receiptNumber == id);
+        final receipt = appState.recentReceipts.firstWhere(
+          (r) => r.receiptNumber == id,
+        );
         await _generateReceiptPdf(context, receipt, pdfExportPath);
       } else {
-        final waybill = appState.recentWaybills.firstWhere((w) => w.waybillNumber == id);
+        final waybill = appState.recentWaybills.firstWhere(
+          (w) => w.waybillNumber == id,
+        );
         await _generateWaybillPdf(context, waybill, pdfExportPath);
       }
     } catch (e) {
@@ -716,7 +754,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _generateInvoicePdf(BuildContext context, Invoice invoice, String pdfExportPath) async {
+  Future<void> _generateInvoicePdf(
+    BuildContext context,
+    Invoice invoice,
+    String pdfExportPath,
+  ) async {
     try {
       // Generate PDF locally
       final pdfBytes = await PdfService.generateInvoicePdfData(invoice);
@@ -751,7 +793,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _generateReceiptPdf(BuildContext context, Receipt receipt, String pdfExportPath) async {
+  Future<void> _generateReceiptPdf(
+    BuildContext context,
+    Receipt receipt,
+    String pdfExportPath,
+  ) async {
     try {
       // Generate PDF locally
       final pdfBytes = await PdfService.generateReceiptPdfData(receipt);
@@ -786,7 +832,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _generateWaybillPdf(BuildContext context, Waybill waybill, String pdfExportPath) async {
+  Future<void> _generateWaybillPdf(
+    BuildContext context,
+    Waybill waybill,
+    String pdfExportPath,
+  ) async {
     try {
       // Generate PDF locally
       final pdfBytes = await PdfService.generateWaybillPdfData(waybill);
@@ -822,7 +872,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Delete draft document
-  Future<void> _deleteDraft(BuildContext context, AppState appState, String id) async {
+  Future<void> _deleteDraft(
+    BuildContext context,
+    AppState appState,
+    String id,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -845,16 +899,22 @@ class _HomeScreenState extends State<HomeScreen> {
     if (confirmed == true) {
       try {
         if (appState.activeTab == 'invoices') {
-          final invoice = appState.draftInvoices.firstWhere((i) => i.invoiceNumber == id);
+          final invoice = appState.draftInvoices.firstWhere(
+            (i) => i.invoiceNumber == id,
+          );
           await appState.deleteInvoiceDraft(invoice);
         } else if (appState.activeTab == 'receipts') {
-          final receipt = appState.draftReceipts.firstWhere((r) => r.receiptNumber == id);
+          final receipt = appState.draftReceipts.firstWhere(
+            (r) => r.receiptNumber == id,
+          );
           await appState.deleteReceiptDraft(receipt);
         } else {
-          final waybill = appState.draftWaybills.firstWhere((w) => w.waybillNumber == id);
+          final waybill = appState.draftWaybills.firstWhere(
+            (w) => w.waybillNumber == id,
+          );
           await appState.deleteWaybillDraft(waybill);
         }
-        
+
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -877,7 +937,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Delete recent document
-  Future<void> _deleteRecent(BuildContext context, AppState appState, String id) async {
+  Future<void> _deleteRecent(
+    BuildContext context,
+    AppState appState,
+    String id,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

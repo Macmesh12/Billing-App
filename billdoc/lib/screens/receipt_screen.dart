@@ -7,6 +7,8 @@ import '../models/receipt.dart';
 import '../services/api_service.dart';
 import '../services/document_number_service.dart';
 import '../services/pdf_service.dart';
+import '../services/share_service.dart';
+import '../widgets/document_footer.dart';
 import 'package:path/path.dart' as path;
 
 class ReceiptScreen extends StatefulWidget {
@@ -29,7 +31,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     try {
       final appState = Provider.of<AppState>(context, listen: false);
       final receipt = appState.receiptData;
-      
+
       // Only fetch new number if current receipt number is empty or a placeholder
       if (receipt.receiptNumber.isEmpty ||
           receipt.receiptNumber.startsWith('RCP-') ||
@@ -78,6 +80,27 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               onPressed: () => setState(() => isEditMode = true),
             ),
           if (!isEditMode)
+            IconButton(
+              tooltip: 'Share to WhatsApp',
+              icon: const Icon(Icons.share),
+              onPressed: () => ShareService.showWhatsAppShare(
+                context,
+                documentType: 'receipt',
+                documentNumber: receipt.receiptNumber,
+                customerName: receipt.customerName,
+                recipientPhone:
+                    appState.settings.customers
+                        .where((customer) => customer.id == receipt.customerId)
+                        .isEmpty
+                    ? ''
+                    : appState.settings.customers
+                          .firstWhere(
+                            (customer) => customer.id == receipt.customerId,
+                          )
+                          .phone,
+              ),
+            ),
+          if (!isEditMode)
             TextButton.icon(
               icon: const Icon(Icons.print),
               label: const Text('Export PDF'),
@@ -102,7 +125,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               ],
             ),
             padding: const EdgeInsets.all(48),
-            child: isEditMode ? _buildEditView(context, appState) : _buildPreviewView(context, receipt),
+            child: isEditMode
+                ? _buildEditView(context, appState)
+                : _buildPreviewView(context, receipt),
           ),
         ),
       ),
@@ -189,7 +214,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                   receipt.customerName,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                  // customer address/phone/city removed per request
+                // customer address/phone/city removed per request
               ],
             ),
           ],
@@ -393,10 +418,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         if (receipt.issuer.isNotEmpty) ...[
           Row(
             children: [
-              const Text(
-                'Issued By: ',
-                style: TextStyle(color: Colors.grey),
-              ),
+              const Text('Issued By: ', style: TextStyle(color: Colors.grey)),
               Text(
                 receipt.issuer,
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -406,6 +428,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           const SizedBox(height: 16),
         ],
 
+        const DocumentFooter(),
       ],
     );
   }
@@ -425,6 +448,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           ),
         ),
         const SizedBox(height: 32),
+        if (appState.settings.customers.isNotEmpty) ...[
+          _buildCustomerDropdown(appState, receipt),
+          const SizedBox(height: 16),
+        ],
         Row(
           children: [
             Expanded(
@@ -471,7 +498,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                         lastDate: DateTime(2100),
                       );
                       if (picked != null) {
-                        final formattedDate = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                        final formattedDate =
+                            '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
                         appState.updateReceiptData(
                           receipt.copyWith(date: formattedDate),
                         );
@@ -490,9 +518,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            receipt.date.isEmpty
-                                ? 'Select Date'
-                                : receipt.date,
+                            receipt.date.isEmpty ? 'Select Date' : receipt.date,
                             style: TextStyle(
                               color: receipt.date.isEmpty
                                   ? Colors.grey
@@ -707,10 +733,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                         value: receipt.paymentMethod,
                         isExpanded: true,
                         items: const [
-                          DropdownMenuItem(
-                            value: 'Cash',
-                            child: Text('Cash'),
-                          ),
+                          DropdownMenuItem(value: 'Cash', child: Text('Cash')),
                           DropdownMenuItem(
                             value: 'Mobile Money',
                             child: Text('Mobile Money'),
@@ -760,6 +783,35 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildCustomerDropdown(AppState appState, Receipt receipt) {
+    final customers = appState.settings.customers;
+    return DropdownButtonFormField<String>(
+      value: receipt.customerId.isEmpty ? null : receipt.customerId,
+      decoration: const InputDecoration(
+        labelText: 'Choose saved contact',
+        border: OutlineInputBorder(),
+      ),
+      items: customers
+          .map(
+            (customer) => DropdownMenuItem<String>(
+              value: customer.id,
+              child: Text(customer.name),
+            ),
+          )
+          .toList(),
+      onChanged: (id) {
+        if (id == null) return;
+        final customer = customers.firstWhere((item) => item.id == id);
+        appState.updateReceiptData(
+          receipt.copyWith(
+            customerId: customer.id,
+            customerName: customer.name,
+          ),
+        );
+      },
     );
   }
 

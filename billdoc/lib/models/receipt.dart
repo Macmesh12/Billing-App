@@ -5,11 +5,7 @@ class ReceiptItem {
   final int quantity;
   final double unitPrice;
 
-  ReceiptItem({
-    this.description = '',
-    this.quantity = 1,
-    this.unitPrice = 0.0,
-  });
+  ReceiptItem({this.description = '', this.quantity = 1, this.unitPrice = 0.0});
 
   double get amount => quantity * unitPrice;
 
@@ -37,7 +33,9 @@ class ReceiptItem {
   factory ReceiptItem.fromJson(Map<String, dynamic> json) {
     final qtyVal = json['qty'] ?? json['quantity'] ?? 1;
     final upVal = json['unit_price'] ?? json['unitPrice'] ?? 0.0;
-    final quantity = qtyVal is int ? qtyVal : int.tryParse(qtyVal.toString()) ?? 1;
+    final quantity = qtyVal is int
+        ? qtyVal
+        : int.tryParse(qtyVal.toString()) ?? 1;
     final unitPrice = upVal is int ? (upVal).toDouble() : (upVal as double);
     return ReceiptItem(
       description: json['description'] ?? '',
@@ -50,6 +48,7 @@ class ReceiptItem {
 class Receipt {
   final String receiptNumber;
   final String date;
+  final String customerId;
   final String customerName;
   final String issuer;
   final List<ReceiptItem> items;
@@ -65,6 +64,7 @@ class Receipt {
   Receipt({
     this.receiptNumber = '',
     this.date = '',
+    this.customerId = '',
     this.customerName = '',
     this.issuer = '',
     List<ReceiptItem>? items,
@@ -79,6 +79,7 @@ class Receipt {
   Receipt copyWith({
     String? receiptNumber,
     String? date,
+    String? customerId,
     String? customerName,
     String? issuer,
     List<ReceiptItem>? items,
@@ -88,6 +89,7 @@ class Receipt {
     return Receipt(
       receiptNumber: receiptNumber ?? this.receiptNumber,
       date: date ?? this.date,
+      customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       issuer: issuer ?? this.issuer,
       items: items ?? this.items,
@@ -112,6 +114,7 @@ class Receipt {
     return {
       'receiptNumber': receiptNumber,
       'date': date,
+      'customerId': customerId,
       'customerName': customerName,
       'issuer': issuer,
       'items': items.map((i) => i.toJson()).toList(),
@@ -126,9 +129,12 @@ class Receipt {
     return Receipt(
       receiptNumber: json['receiptNumber'] ?? json['number'] ?? '',
       date: json['date'] ?? '',
+      customerId: json['customerId'] ?? '',
       customerName: json['customerName'] ?? json['customer'] ?? '',
       items: itemsJson != null
-          ? itemsJson.map((e) => ReceiptItem.fromJson(e as Map<String, dynamic>)).toList()
+          ? itemsJson
+                .map((e) => ReceiptItem.fromJson(e as Map<String, dynamic>))
+                .toList()
           : [],
       amountReceived: (json['amountReceived'] ?? 0.0) is int
           ? (json['amountReceived'] as int).toDouble()
