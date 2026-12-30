@@ -806,9 +806,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     );
     await ShareService.showWhatsAppShare(
       context,
-      documentType: 'receipt',
-      documentNumber: receipt.receiptNumber,
-      customerName: receipt.customerName,
       recipientPhone: matches.isEmpty ? '' : matches.first.phone,
       pdfBytes: pdfBytes,
       fileName: DocumentNumberService.fileName(

@@ -828,9 +828,6 @@ class _WaybillScreenState extends State<WaybillScreen> {
     );
     await ShareService.showWhatsAppShare(
       context,
-      documentType: 'waybill',
-      documentNumber: waybill.waybillNumber,
-      customerName: waybill.consigneeName,
       recipientPhone: matches.isEmpty ? '' : matches.first.phone,
       pdfBytes: pdfBytes,
       fileName: DocumentNumberService.fileName(

@@ -995,9 +995,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     );
     await ShareService.showWhatsAppShare(
       context,
-      documentType: 'invoice',
-      documentNumber: invoice.invoiceNumber,
-      customerName: invoice.customerName,
       recipientPhone: matches.isEmpty ? '' : matches.first.phone,
       pdfBytes: pdfBytes,
       fileName: DocumentNumberService.fileName(

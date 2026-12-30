@@ -1002,7 +1002,9 @@ class PdfService {
   static Future<Uint8List> generateJobCardPdfData(JobCard jobCard) async {
     pw.Widget card() {
       return pw.Container(
-        height: 760,
+        // The preview is a compact job-card form, not an A4 document. Keep
+        // the exported page close to that same physical card proportion.
+        height: 364,
         padding: const pw.EdgeInsets.all(20),
         decoration: pw.BoxDecoration(
           color: PdfColors.white,
@@ -1135,7 +1137,7 @@ class PdfService {
     final pdf = pw.Document();
     pdf.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.a4,
+        pageFormat: const PdfPageFormat(600, 400),
         margin: const pw.EdgeInsets.all(18),
         build: (context) => card(),
       ),

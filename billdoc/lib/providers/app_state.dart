@@ -20,6 +20,7 @@ class AppState with ChangeNotifier {
   AppSettings _settings = AppSettings();
   bool _setupComplete = false;
   bool _activated = false;
+  int _documentSession = 0;
 
   // Lists for recent and draft items
   List<Invoice> _recentInvoices = [];
@@ -41,6 +42,7 @@ class AppState with ChangeNotifier {
   AppSettings get settings => _settings;
   bool get setupComplete => _setupComplete;
   bool get activated => _activated;
+  int get documentSession => _documentSession;
 
   List<Invoice> get recentInvoices => _recentInvoices;
   List<Invoice> get draftInvoices => _draftInvoices;
@@ -66,6 +68,15 @@ class AppState with ChangeNotifier {
         _waybillData = Waybill();
         break;
     }
+    _documentSession++;
+    _activeView = view;
+    notifyListeners();
+  }
+
+  /// Opens an existing or already prepared document in a fresh screen
+  /// session without replacing its data.
+  void beginDocumentSession(String view) {
+    _documentSession++;
     _activeView = view;
     notifyListeners();
   }

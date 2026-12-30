@@ -1,0 +1,50 @@
+name: Build Windows release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release --build-name 1.2.0 --build-number 1
+
+      - name: Package Windows release
+        shell: pwsh
+        run: |
+          $version = '1.2.0'
+          $source = 'build/windows/x64/runner/Release/*'
+          $output = "BillDoc-windows-v$version.zip"
+          Compress-Archive -Path $source -DestinationPath $output -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BillDoc-windows-v1.2.0
+          path: BillDoc-windows-v1.2.0.zip
+
+      - name: Attach release asset to tag
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BillDoc-windows-v1.2.0.zip

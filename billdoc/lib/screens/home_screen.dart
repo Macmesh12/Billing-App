@@ -83,11 +83,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildMainContent(BuildContext context, AppState appState) {
     switch (appState.activeView) {
       case 'invoice':
-        return const InvoiceScreen();
+        return InvoiceScreen(
+          key: ValueKey('invoice-${appState.documentSession}'),
+        );
       case 'receipt':
-        return const ReceiptScreen();
+        return ReceiptScreen(
+          key: ValueKey('receipt-${appState.documentSession}'),
+        );
       case 'waybill':
-        return const WaybillScreen();
+        return WaybillScreen(
+          key: ValueKey('waybill-${appState.documentSession}'),
+        );
       case 'contacts':
         return const ContactsScreen();
       case 'job_card':
@@ -157,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         appState.updateInvoiceData(
                           Invoice(invoiceNumber: number, date: date),
                         );
-                        appState.setActiveView('invoice');
+                        appState.beginDocumentSession('invoice');
                       } else if (appState.activeTab == 'receipts') {
                         final number = await ApiService.getNextReceiptNumber(
                           billingPath: numberArgs['billingPath']!,
@@ -166,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         appState.updateReceiptData(
                           Receipt(receiptNumber: number, date: date),
                         );
-                        appState.setActiveView('receipt');
+                        appState.beginDocumentSession('receipt');
                       } else {
                         final number = await ApiService.getNextWaybillNumber(
                           billingPath: numberArgs['billingPath']!,
@@ -175,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         appState.updateWaybillData(
                           Waybill(waybillNumber: number, date: date),
                         );
-                        appState.setActiveView('waybill');
+                        appState.beginDocumentSession('waybill');
                       }
                     } catch (e) {
                       if (context.mounted) {
@@ -215,21 +221,21 @@ class _HomeScreenState extends State<HomeScreen> {
                         orElse: () => Invoice(),
                       );
                       appState.updateInvoiceData(invoice);
-                      appState.setActiveView('invoice');
+                      appState.beginDocumentSession('invoice');
                     } else if (appState.activeTab == 'receipts') {
                       final receipt = appState.recentReceipts.firstWhere(
                         (r) => r.receiptNumber == id,
                         orElse: () => Receipt(),
                       );
                       appState.updateReceiptData(receipt);
-                      appState.setActiveView('receipt');
+                      appState.beginDocumentSession('receipt');
                     } else {
                       final waybill = appState.recentWaybills.firstWhere(
                         (w) => w.waybillNumber == id,
                         orElse: () => Waybill(),
                       );
                       appState.updateWaybillData(waybill);
-                      appState.setActiveView('waybill');
+                      appState.beginDocumentSession('waybill');
                     }
                   },
                   onDownload: (id) async {
@@ -297,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           date: DateTime.now().toString().split(' ')[0],
                         );
                         appState.updateInvoiceData(newInvoice);
-                        appState.setActiveView('invoice');
+                        appState.beginDocumentSession('invoice');
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -323,7 +329,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           date: DateTime.now().toString().split(' ')[0],
                         );
                         appState.updateReceiptData(newReceipt);
-                        appState.setActiveView('receipt');
+                        appState.beginDocumentSession('receipt');
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -349,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           date: DateTime.now().toString().split(' ')[0],
                         );
                         appState.updateWaybillData(newWaybill);
-                        appState.setActiveView('waybill');
+                        appState.beginDocumentSession('waybill');
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -383,21 +389,21 @@ class _HomeScreenState extends State<HomeScreen> {
                         orElse: () => Invoice(),
                       );
                       appState.updateInvoiceData(invoice);
-                      appState.setActiveView('invoice');
+                      appState.beginDocumentSession('invoice');
                     } else if (appState.activeTab == 'receipts') {
                       final receipt = appState.draftReceipts.firstWhere(
                         (r) => r.receiptNumber == id,
                         orElse: () => Receipt(),
                       );
                       appState.updateReceiptData(receipt);
-                      appState.setActiveView('receipt');
+                      appState.beginDocumentSession('receipt');
                     } else {
                       final waybill = appState.draftWaybills.firstWhere(
                         (w) => w.waybillNumber == id,
                         orElse: () => Waybill(),
                       );
                       appState.updateWaybillData(waybill);
-                      appState.setActiveView('waybill');
+                      appState.beginDocumentSession('waybill');
                     }
                   },
                   onDownload: (id) async {

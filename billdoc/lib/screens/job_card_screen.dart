@@ -481,9 +481,6 @@ class _JobCardScreenState extends State<JobCardScreen> {
     final pdfBytes = await PdfService.generateJobCardPdfData(_jobCard);
     await ShareService.showWhatsAppShare(
       context,
-      documentType: 'job card',
-      documentNumber: _jobCard.orderNumber,
-      customerName: _jobCard.clientName,
       recipientPhone: matches.isEmpty ? '' : matches.first.phone,
       pdfBytes: pdfBytes,
       fileName: DocumentNumberService.fileName(
