@@ -19,3 +19,19 @@ flutter pub get
 ```
 
 Files are saved locally and can be backed up or shared manually between machines.
+
+Windows release prerequisite
+
+The Windows desktop build requires the Microsoft Visual C++ v14 Redistributable.
+Without it, Windows may show errors saying that `MSVCP140.dll`, `VCRUNTIME140.dll`,
+or `VCRUNTIME140_1.dll` is missing.
+
+For a packaged release, double-click `Install-BillDoc.bat`. It installs the
+runtime silently and then starts `billdoc.exe`, so you do not need to install
+the Microsoft runtime manually. The release ZIP includes this installer.
+
+If the installer is not included, download the official x64 installer from Microsoft:
+
+https://aka.ms/vc14/vc_redist.x64.exe
+
+Do not download individual DLL files or copy them into the application folder.
