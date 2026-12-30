@@ -248,7 +248,17 @@ class _JobCardScreenState extends State<JobCardScreen> {
   }
 
   Widget _buildPreview() {
-    return _jobCardPanel(_jobCard, large: true);
+    return AspectRatio(
+      aspectRatio: 600 / 400,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: 600,
+          height: 400,
+          child: _jobCardPanel(_jobCard, large: true),
+        ),
+      ),
+    );
   }
 
   Widget _buildClientDropdown() {

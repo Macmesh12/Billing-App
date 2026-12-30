@@ -10,6 +10,7 @@ import '../models/settings.dart';
 import '../models/customer.dart';
 import '../services/storage_service.dart';
 import '../services/pdf_service.dart';
+import '../services/document_number_service.dart';
 
 class AppState with ChangeNotifier {
   String _activeView = 'home';
@@ -56,7 +57,8 @@ class AppState with ChangeNotifier {
     notifyListeners();
   }
 
-  void startNewDocument(String view) {
+  Future<void> startNewDocument(String view) async {
+    final today = DateTime.now().toString().split(' ').first;
     switch (view) {
       case 'invoice':
         _invoiceData = Invoice();
@@ -67,6 +69,53 @@ class AppState with ChangeNotifier {
       case 'waybill':
         _waybillData = Waybill();
         break;
+    }
+
+    try {
+      final number = await DocumentNumberService.nextNumber(
+        type: switch (view) {
+          'invoice' => DocumentType.invoice,
+          'receipt' => DocumentType.receipt,
+          'waybill' => DocumentType.waybill,
+          _ => throw ArgumentError('Unsupported document type: $view'),
+        },
+        billingPath: _settings.pdfExportPath,
+        draftPath: _settings.draftSavePath,
+      );
+      switch (view) {
+        case 'invoice':
+          _invoiceData = _invoiceData.copyWith(
+            invoiceNumber: number,
+            date: today,
+          );
+          break;
+        case 'receipt':
+          _receiptData = _receiptData.copyWith(
+            receiptNumber: number,
+            date: today,
+          );
+          break;
+        case 'waybill':
+          _waybillData = _waybillData.copyWith(
+            waybillNumber: number,
+            date: today,
+          );
+          break;
+      }
+    } catch (_) {
+      // The document screen has its own retry path. Still open it with the
+      // current PC date if storage cannot be scanned at this moment.
+      switch (view) {
+        case 'invoice':
+          _invoiceData = _invoiceData.copyWith(date: today);
+          break;
+        case 'receipt':
+          _receiptData = _receiptData.copyWith(date: today);
+          break;
+        case 'waybill':
+          _waybillData = _waybillData.copyWith(date: today);
+          break;
+      }
     }
     _documentSession++;
     _activeView = view;
