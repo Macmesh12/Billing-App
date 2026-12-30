@@ -23,9 +23,13 @@ class ShareService {
     }
 
     try {
-      late final XFile sharedFile;
       if (kIsWeb) {
-        sharedFile = XFile.fromData(pdfBytes, mimeType: 'application/pdf');
+        final sharedFile = XFile.fromData(
+          pdfBytes,
+          name: fileName,
+          mimeType: 'application/pdf',
+        );
+        await Share.shareXFiles([sharedFile]);
       } else {
         final temporaryDirectory = await getTemporaryDirectory();
         final pdfPath = await PdfService.savePdfFile(
@@ -33,9 +37,11 @@ class ShareService {
           fileName,
           directory: temporaryDirectory.path,
         );
-        sharedFile = XFile(pdfPath, mimeType: 'application/pdf');
+        await Share.shareXFiles(
+          [XFile(pdfPath, mimeType: 'application/pdf')],
+          fileNameOverrides: [fileName],
+        );
       }
-      await Share.shareXFiles([sharedFile], fileNameOverrides: [fileName]);
     } catch (_) {
       final phone = normalizePhone(recipientPhone);
       final destination = phone.isEmpty

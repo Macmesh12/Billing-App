@@ -70,15 +70,15 @@ class _WaybillScreenState extends State<WaybillScreen> {
         ),
         actions: [
           if (isEditMode)
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Preview',
               icon: const Icon(Icons.visibility),
-              label: const Text('Preview'),
               onPressed: () => setState(() => isEditMode = false),
             )
           else
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Edit',
               icon: const Icon(Icons.edit),
-              label: const Text('Edit'),
               onPressed: () => setState(() => isEditMode = true),
             ),
           if (!isEditMode)
@@ -88,9 +88,9 @@ class _WaybillScreenState extends State<WaybillScreen> {
               onPressed: () => _shareWaybill(context, waybill),
             ),
           if (!isEditMode)
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Export PDF',
               icon: const Icon(Icons.print),
-              label: const Text('Export PDF'),
               onPressed: () => _exportPDF(context, waybill),
             ),
         ],

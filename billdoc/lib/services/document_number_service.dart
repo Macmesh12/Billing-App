@@ -13,9 +13,9 @@ enum DocumentType {
 
 /// Generates document numbers from the files already saved by BillDoc.
 ///
-/// Numbers are scoped to the current PC date (year and month). Both the
-/// finalized billing folder and the draft folder are scanned so a new draft
-/// cannot reuse a number that is already in progress.
+/// Numbers are scoped to the current PC date (year and month). Only finalized
+/// billing files are scanned, so opening or saving a draft does not consume a
+/// billing number.
 class DocumentNumberService {
   static Future<String> nextNumber({
     required DocumentType type,
@@ -29,10 +29,10 @@ class DocumentNumberService {
       type: type,
       year: year,
       month: month,
-      roots: {billingPath, draftPath},
+      roots: {billingPath},
     );
-    // Numbers are based only on files already saved to disk. Merely opening
-    // a new document must not consume a number.
+    // Numbers are based only on finalized files already saved to disk. Merely
+    // opening or drafting a new document must not consume a number.
     final next = highestSaved + 1;
     return '${type.prefix}/$year/$month/${next.toString().padLeft(4, '0')}';
   }
