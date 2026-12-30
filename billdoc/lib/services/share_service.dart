@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'pdf_service.dart';
 
@@ -12,43 +10,35 @@ class ShareService {
     required String fileName,
     String recipientPhone = '',
   }) async {
-    if (defaultTargetPlatform == TargetPlatform.linux) {
-      await _openLinuxWhatsApp(
-        context,
-        recipientPhone: recipientPhone,
-        pdfBytes: pdfBytes,
-        fileName: fileName,
-      );
-      return;
-    }
-
     try {
       if (kIsWeb) {
-        final sharedFile = XFile.fromData(
-          pdfBytes,
-          name: fileName,
-          mimeType: 'application/pdf',
+        final phone = normalizePhone(recipientPhone);
+        final opened = await _openWhatsAppChat(phone);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              opened
+                  ? 'WhatsApp opened. Download the PDF and attach it in the chat.'
+                  : 'Could not open WhatsApp.',
+            ),
+          ),
         );
-        await Share.shareXFiles([sharedFile]);
       } else {
-        final temporaryDirectory = await getTemporaryDirectory();
-        final pdfPath = await PdfService.savePdfFile(
-          pdfBytes,
-          fileName,
-          directory: temporaryDirectory.path,
-        );
-        await Share.shareXFiles(
-          [XFile(pdfPath, name: fileName, mimeType: 'application/pdf')],
-          fileNameOverrides: [fileName],
+        await _openWhatsAppWithSavedPdf(
+          context,
+          recipientPhone: recipientPhone,
+          pdfBytes: pdfBytes,
+          fileName: fileName,
         );
       }
-    } catch (_) {
-      final phone = normalizePhone(recipientPhone);
-      final opened = await _openWhatsAppChat(phone);
-      if (opened || !context.mounted) return;
+    } catch (error) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp')));
+      ).showSnackBar(
+        SnackBar(content: Text('Could not open WhatsApp: $error')),
+      );
     }
   }
 
@@ -66,7 +56,7 @@ class ShareService {
     return launchUrl(webUri, mode: LaunchMode.externalApplication);
   }
 
-  static Future<void> _openLinuxWhatsApp(
+  static Future<void> _openWhatsAppWithSavedPdf(
     BuildContext context, {
     required String recipientPhone,
     required Uint8List pdfBytes,
