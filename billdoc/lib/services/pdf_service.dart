@@ -163,22 +163,22 @@ class PdfService {
     );
   }
 
-  /// Original Django contact footer: yellow payment row and gray contact row.
+  /// Payment footer shared by all billing PDFs.
   static pw.Widget _buildContactFooter({
     pw.MemoryImage? mobileMoney,
     pw.MemoryImage? whatsapp,
   }) {
-    pw.Widget contact(String text, {pw.MemoryImage? icon}) {
+    pw.Widget contact(String label, String text, {pw.MemoryImage? icon}) {
       return pw.Row(
         mainAxisSize: pw.MainAxisSize.min,
         children: [
           pw.Text(
-            text,
-            style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
+            '$label: $text',
+            style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
           ),
           if (icon != null) ...[
-            pw.SizedBox(width: 3),
-            pw.Image(icon, width: 14, height: 14),
+            pw.SizedBox(width: 5),
+            pw.Image(icon, width: 18, height: 18),
           ],
         ],
       );
@@ -189,50 +189,15 @@ class PdfService {
         pw.SizedBox(height: 18),
         pw.Container(
           width: double.infinity,
-          padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           color: _brandColor,
           child: pw.Wrap(
             alignment: pw.WrapAlignment.center,
-            spacing: 10,
+            spacing: 22,
             runSpacing: 4,
             children: [
-              contact('0543127562', icon: mobileMoney),
-              contact('0505321475', icon: whatsapp),
-              contact('0540673202'),
-              pw.Text(
-                'BANKERS: FIDELITY BANK (2400070371317)',
-                style: pw.TextStyle(
-                  fontSize: 7,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-        pw.Container(
-          width: double.infinity,
-          padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          color: PdfColor.fromInt(0xFFD1D5DB),
-          child: pw.Wrap(
-            alignment: pw.WrapAlignment.center,
-            spacing: 20,
-            runSpacing: 3,
-            children: [
-              pw.Text(
-                'Email: spaquelsmultimedia@gmail.com',
-                style: pw.TextStyle(
-                  fontSize: 7,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.Text(
-                'Website: www.spaquelsmultimedia.org',
-                style: pw.TextStyle(
-                  fontSize: 7,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColor.fromInt(0xFF5B21B6),
-                ),
-              ),
+              contact('MoMo', '0543127562', icon: mobileMoney),
+              contact('Bank', 'Fidelity Bank • 2400070371317'),
             ],
           ),
         ),

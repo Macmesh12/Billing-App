@@ -38,22 +38,32 @@ class ShareService {
           directory: temporaryDirectory.path,
         );
         await Share.shareXFiles(
-          [XFile(pdfPath, mimeType: 'application/pdf')],
+          [XFile(pdfPath, name: fileName, mimeType: 'application/pdf')],
           fileNameOverrides: [fileName],
         );
       }
     } catch (_) {
       final phone = normalizePhone(recipientPhone);
-      final destination = phone.isEmpty
-          ? 'https://wa.me/'
-          : 'https://wa.me/$phone';
-      final uri = Uri.parse(destination);
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final opened = await _openWhatsAppChat(phone);
       if (opened || !context.mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp')));
     }
+  }
+
+  static Future<bool> _openWhatsAppChat(String phone) async {
+    final directUri = phone.isEmpty
+        ? Uri.parse('whatsapp://send')
+        : Uri.parse('whatsapp://send?phone=$phone');
+    if (await launchUrl(directUri, mode: LaunchMode.externalApplication)) {
+      return true;
+    }
+
+    final webUri = phone.isEmpty
+        ? Uri.parse('https://wa.me/')
+        : Uri.parse('https://wa.me/$phone');
+    return launchUrl(webUri, mode: LaunchMode.externalApplication);
   }
 
   static Future<void> _openLinuxWhatsApp(
@@ -65,11 +75,7 @@ class ShareService {
     try {
       final savedPath = await PdfService.savePdfFile(pdfBytes, fileName);
       final phone = normalizePhone(recipientPhone);
-      final destination = phone.isEmpty
-          ? 'https://wa.me/'
-          : 'https://wa.me/$phone';
-      final uri = Uri.parse(destination);
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final opened = await _openWhatsAppChat(phone);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
