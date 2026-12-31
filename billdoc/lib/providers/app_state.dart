@@ -314,6 +314,30 @@ class AppState with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteInvoice(Invoice invoice) async {
+    await StorageService.deleteInvoice(invoice, _settings.pdfExportPath);
+    _recentInvoices.removeWhere(
+      (item) => item.invoiceNumber == invoice.invoiceNumber,
+    );
+    notifyListeners();
+  }
+
+  Future<void> deleteReceipt(Receipt receipt) async {
+    await StorageService.deleteReceipt(receipt, _settings.pdfExportPath);
+    _recentReceipts.removeWhere(
+      (item) => item.receiptNumber == receipt.receiptNumber,
+    );
+    notifyListeners();
+  }
+
+  Future<void> deleteWaybill(Waybill waybill) async {
+    await StorageService.deleteWaybill(waybill, _settings.pdfExportPath);
+    _recentWaybills.removeWhere(
+      (item) => item.waybillNumber == waybill.waybillNumber,
+    );
+    notifyListeners();
+  }
+
   // Customer management
   void addCustomer(Customer customer) {
     final customers = List<Customer>.from(_settings.customers);

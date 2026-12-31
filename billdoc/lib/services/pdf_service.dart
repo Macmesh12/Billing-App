@@ -197,7 +197,7 @@ class PdfService {
             runSpacing: 4,
             children: [
               contact('MoMo', '0543127562', icon: mobileMoney),
-              contact('Bank', 'Fidelity Bank • 2400070371317'),
+              contact('Bank', 'Fidelity Bank (2400070371317)'),
             ],
           ),
         ),

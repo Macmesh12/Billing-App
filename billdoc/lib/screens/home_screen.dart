@@ -22,6 +22,9 @@ import 'settings_screen.dart';
 import 'contacts_screen.dart';
 import 'job_card_screen.dart';
 
+// Change this six-digit code to control who can delete finalized bills.
+const documentDeleteCode = '223200';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -962,31 +965,86 @@ class _HomeScreenState extends State<HomeScreen> {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Document'),
-        content: const Text('Are you sure you want to delete this document?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (context) {
+        final controller = TextEditingController();
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Delete Document'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Enter the six-digit deletion code to continue.'),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  decoration: InputDecoration(
+                    labelText: 'Deletion code',
+                    errorText: error,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (controller.text.trim() == documentDeleteCode) {
+                    Navigator.pop(context, true);
+                  } else {
+                    setDialogState(() => error = 'Incorrect deletion code');
+                  }
+                },
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: const Text('Delete'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (confirmed == true) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Document deleted'),
-            backgroundColor: Colors.green,
-          ),
-        );
+      try {
+        if (appState.activeTab == 'invoices') {
+          final invoice = appState.recentInvoices.firstWhere(
+            (item) => item.invoiceNumber == id,
+          );
+          await appState.deleteInvoice(invoice);
+        } else if (appState.activeTab == 'receipts') {
+          final receipt = appState.recentReceipts.firstWhere(
+            (item) => item.receiptNumber == id,
+          );
+          await appState.deleteReceipt(receipt);
+        } else {
+          final waybill = appState.recentWaybills.firstWhere(
+            (item) => item.waybillNumber == id,
+          );
+          await appState.deleteWaybill(waybill);
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Document deleted'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to delete document: $e')),
+          );
+        }
       }
     }
   }

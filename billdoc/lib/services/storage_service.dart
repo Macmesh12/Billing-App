@@ -648,4 +648,57 @@ class StorageService {
       print('Error deleting waybill draft: $e');
     }
   }
+
+  static Future<void> deleteInvoice(Invoice invoice, String exportPath) async {
+    await _deleteFinalizedFiles(
+      exportPath: exportPath,
+      folder: 'invoices',
+      number: invoice.invoiceNumber,
+      customerName: invoice.customerName,
+    );
+  }
+
+  static Future<void> deleteReceipt(Receipt receipt, String exportPath) async {
+    await _deleteFinalizedFiles(
+      exportPath: exportPath,
+      folder: 'receipts',
+      number: receipt.receiptNumber,
+      customerName: receipt.customerName,
+    );
+  }
+
+  static Future<void> deleteWaybill(Waybill waybill, String exportPath) async {
+    await _deleteFinalizedFiles(
+      exportPath: exportPath,
+      folder: 'waybills',
+      number: waybill.waybillNumber,
+      customerName: waybill.consigneeName,
+    );
+  }
+
+  static Future<void> _deleteFinalizedFiles({
+    required String exportPath,
+    required String folder,
+    required String number,
+    required String customerName,
+  }) async {
+    if (exportPath.isEmpty) return;
+    final stem = DocumentNumberService.fileName(
+      number: number,
+      customerName: customerName,
+      extension: '',
+    );
+    final baseName = stem.endsWith('.')
+        ? stem.substring(0, stem.length - 1)
+        : stem;
+    final jsonFile = File(path.join(exportPath, folder, '$baseName.json'));
+    final pdfFiles = [
+      File(path.join(exportPath, '$baseName.pdf')),
+      File(path.join(exportPath, folder, '$baseName.pdf')),
+    ];
+    if (await jsonFile.exists()) await jsonFile.delete();
+    for (final pdfFile in pdfFiles) {
+      if (await pdfFile.exists()) await pdfFile.delete();
+    }
+  }
 }

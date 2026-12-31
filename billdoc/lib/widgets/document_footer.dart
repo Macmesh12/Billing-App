@@ -47,7 +47,7 @@ class DocumentFooter extends StatelessWidget {
                   '0543127562',
                   icon: 'assets/images/mobile_money.png',
                 ),
-                _contactItem('Bank', 'Fidelity Bank • 2400070371317'),
+                _contactItem('Bank', 'Fidelity Bank (2400070371317)'),
               ],
             ),
           ),

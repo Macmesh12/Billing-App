@@ -166,6 +166,16 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         ),
         const Divider(height: 32, thickness: 2),
 
+        Align(
+          alignment: Alignment.centerRight,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.assignment_outlined),
+            label: const Text('Generate Order No'),
+            onPressed: () => context.read<AppState>().setActiveView('job_card'),
+          ),
+        ),
+        const SizedBox(height: 20),
+
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

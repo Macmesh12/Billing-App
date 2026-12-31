@@ -80,12 +80,6 @@ class LeftNav extends StatelessWidget {
                   onTap: () => onNavigate('contacts'),
                 ),
                 NavLink(
-                  icon: Icons.assignment_outlined,
-                  label: 'Job Card',
-                  active: activeView == 'job_card',
-                  onTap: () => onNavigate('job_card'),
-                ),
-                NavLink(
                   icon: Icons.save_outlined,
                   label: 'Saved Drafts',
                   active: activeView == 'drafts',
