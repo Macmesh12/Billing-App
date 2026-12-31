@@ -75,8 +75,11 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             )
           else
             TextButton.icon(
-              icon: const Icon(Icons.assignment_outlined),
-              label: const Text('Generate Order No'),
+              icon: const Icon(Icons.assignment_outlined, color: Colors.black),
+              label: const Text(
+                'Generate Order No',
+                style: TextStyle(color: Colors.black),
+              ),
               onPressed: () =>
                   context.read<AppState>().setActiveView('job_card'),
             ),
